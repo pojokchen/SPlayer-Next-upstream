@@ -5,6 +5,7 @@ import { useSettingsStore } from "@/stores/settings";
 import { toast } from "@/composables/useToast";
 import i18n from "@/i18n";
 import { useStreamingStore } from "@/stores/streaming";
+import { readQQMusicSongFan } from "@/apis/user/qqmusic";
 
 /**
  * 记一次收藏变更
@@ -47,6 +48,7 @@ export const useFavorite = () => {
     if (!track) return false;
     if (track.source === "local") return library.isLiked(track.id);
     if (track.source === "netease") return user.isLiked(track.id);
+    if (track.source === "qqmusic") return readQQMusicSongFan(track.id) === true;
     if (track.source === "streaming") return streaming.isFavorite(track);
     return false;
   };
@@ -60,6 +62,7 @@ export const useFavorite = () => {
     if (!track) return false;
     if (track.source === "local") return true;
     if (track.source === "netease") return user.isLoggedIn;
+    if (track.source === "qqmusic") return true;
     if (track.source === "streaming")
       return Boolean(
         track.serverId &&

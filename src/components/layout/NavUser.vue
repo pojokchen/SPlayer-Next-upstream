@@ -1,70 +1,107 @@
 <script setup lang="ts">
-import { useUserStore } from "@/stores/user";
 import { dialog } from "@/composables/useDialog";
 import { toast } from "@/composables/useToast";
-import vipImg from "@/assets/images/vip.png";
-import IconLucideListMusic from "~icons/lucide/list-music";
-import IconLucideDisc3 from "~icons/lucide/disc-3";
+import { useDataStore } from "@/stores/data";
+import { getPlatformAccountAdapter } from "@/apis/login/platform";
+import { PLATFORM_SHORT_NAME, type PlatformProfile } from "@shared/types/platform";
 import IconLucideUserRound from "~icons/lucide/user-round";
 
 const { t } = useI18n();
-const router = useRouter();
-const user = useUserStore();
+const data = useDataStore();
+const account = getPlatformAccountAdapter("qqmusic");
 
 const loginOpen = ref(false);
+const cookieOpen = ref(false);
 const popoverOpen = ref(false);
+const qrKey = ref(account.qrLoginOptions?.[0]?.key ?? "");
 
-/** 启动、恢复窗口及可见期间校验凭据 */
-onMounted(() => {
-  void user.fetchStatus();
-});
+const profile = computed(() => data.getPlatformProfile("qqmusic"));
+const qrOption = computed(() =>
+  account.qrLoginOptions?.find((option) => option.key === qrKey.value),
+);
+const qrAdapter = computed(
+  () => qrOption.value?.adapter ?? account.qrLoginOptions?.[0]?.adapter ?? account.qrLogin,
+);
+
+/**
+ * 向主进程核对 QM 凭据，失败时保留已持久化的资料
+ * @param keepOnFailure - 查询失败是否保留当前资料
+ */
+const refresh = async (keepOnFailure = true): Promise<boolean> => {
+  const current = data.getPlatformProfile("qqmusic");
+  const latest = await account.fetchProfile();
+  if (latest) {
+    data.setPlatformProfile("qqmusic", latest);
+    return true;
+  }
+  if (!keepOnFailure && current === data.getPlatformProfile("qqmusic")) {
+    data.clearPlatformProfile("qqmusic");
+  }
+  return false;
+};
+
+onMounted(() => void refresh());
 useEventListener(window, "focus", () => {
-  if (user.isLoggedIn) void user.fetchStatus();
+  if (profile.value) void refresh();
 });
 useIntervalFn(
   () => {
-    if (document.visibilityState === "visible" && user.isLoggedIn) {
-      void user.fetchStatus(false);
-    }
+    if (document.visibilityState === "visible" && profile.value) void refresh();
   },
   5 * 60 * 1000,
 );
 
-const isVip = computed(() => !!user.profile?.vipType && user.profile.vipType !== 0);
-
-/** 收藏计数 */
-const stats = computed(() => [
-  {
-    key: "playlist" as const,
-    label: t("collection.playlist"),
-    icon: markRaw(IconLucideListMusic),
-    value:
-      (user.subcount.createdPlaylistCount || 0) + (user.subcount.subPlaylistCount || 0) ||
-      user.playlists.length,
-  },
-  {
-    key: "album" as const,
-    label: t("collection.album"),
-    icon: markRaw(IconLucideDisc3),
-    value: user.albums.length,
-  },
-  {
-    key: "artist" as const,
-    label: t("artist.label"),
-    icon: markRaw(IconLucideUserRound),
-    value: user.subcount.artistCount ?? user.artists.length,
-  },
-]);
-
+/** 未登录时打开扫码，已登录交给弹出层 */
 const onTriggerClick = (): void => {
-  if (!user.isLoggedIn) loginOpen.value = true;
+  if (!profile.value) loginOpen.value = true;
 };
 
-const handleStatClick = (key: "playlist" | "album" | "artist"): void => {
-  popoverOpen.value = false;
-  router.push({ path: "/favorites", query: { tab: key } });
+/**
+ * 扫码确认后补齐资料，补不到则视为登录失败
+ * @param confirmed - 扫码阶段已拿到的基础资料
+ */
+const handleQrSuccess = async (confirmed?: PlatformProfile): Promise<void> => {
+  if (confirmed) data.setPlatformProfile("qqmusic", confirmed);
+  const ok = await refresh(true);
+  if (!ok && !data.getPlatformProfile("qqmusic")) {
+    toast.error(t("login.failed"));
+    return;
+  }
+  loginOpen.value = false;
+  toast.success(t("login.success"));
 };
 
+/**
+ * 写入 QM Cookie 并用资料接口验证
+ * @param value - 用户粘贴的 Cookie
+ * @returns 是否登录成功
+ */
+const submitCookie = async (value: string): Promise<boolean> => {
+  if (!account.setCookie) return false;
+  try {
+    const saved = await account.setCookie(value);
+    if (!saved) {
+      toast.error(t("settings.platformLogin.toast.cookieInvalid"));
+      return false;
+    }
+    const latest = await account.fetchProfile();
+    if (!latest) {
+      await account.logout();
+      data.clearPlatformProfile("qqmusic");
+      toast.error(t("settings.platformLogin.toast.cookieInvalid"));
+      return false;
+    }
+    data.setPlatformProfile("qqmusic", latest);
+    loginOpen.value = false;
+    toast.success(t("login.success"));
+    return true;
+  } catch {
+    toast.error(t("login.failed"));
+    return false;
+  }
+};
+
+/** 清除 QM 会话和侧边栏资料 */
 const handleLogout = async (): Promise<void> => {
   popoverOpen.value = false;
   const ok = await dialog.confirm({
@@ -73,14 +110,15 @@ const handleLogout = async (): Promise<void> => {
     type: "warning",
   });
   if (!ok) return;
-  await user.logout();
+  await account.logout();
+  data.clearPlatformProfile("qqmusic");
   toast.success(t("login.logoutDone"));
 };
 </script>
 
 <template>
   <SPopover
-    v-if="user.isLoggedIn"
+    v-if="profile"
     v-model:open="popoverOpen"
     trigger="click"
     align="end"
@@ -94,8 +132,8 @@ const handleLogout = async (): Promise<void> => {
           class="size-8 rounded-full overflow-hidden bg-on-surface/10 flex items-center justify-center"
         >
           <img
-            v-if="user.profile?.avatarUrl"
-            :src="user.profile.avatarUrl"
+            v-if="profile.avatarUrl"
+            :src="profile.avatarUrl"
             alt="avatar"
             class="size-full object-cover"
             referrerpolicy="no-referrer"
@@ -103,9 +141,9 @@ const handleLogout = async (): Promise<void> => {
           <IconLucideUserRound v-else class="size-4 text-on-surface-variant" />
         </span>
         <span class="text-sm text-on-surface max-w-[7rem] truncate lt-sidebar:hidden">
-          {{ user.profile?.nickname || t("login.unknownUser") }}
+          {{ profile.nickname || t("login.unknownUser") }}
         </span>
-        <img v-if="isVip" :src="vipImg" alt="VIP" class="h-4 shrink-0 lt-sidebar:hidden" />
+        <STag v-if="profile.isVip" size="small" round class="lt-sidebar:hidden">VIP</STag>
         <IconLucideChevronDown
           :class="[
             'size-3 text-on-surface-variant transition-transform duration-200 lt-sidebar:hidden',
@@ -120,8 +158,8 @@ const handleLogout = async (): Promise<void> => {
         class="size-12 rounded-full overflow-hidden bg-on-surface/10 flex items-center justify-center"
       >
         <img
-          v-if="user.profile?.avatarUrl"
-          :src="user.profile.avatarUrl"
+          v-if="profile.avatarUrl"
+          :src="profile.avatarUrl"
           alt="avatar"
           class="size-full object-cover"
           referrerpolicy="no-referrer"
@@ -129,44 +167,9 @@ const handleLogout = async (): Promise<void> => {
         <IconLucideUserRound v-else class="size-5 text-on-surface-variant" />
       </span>
       <span class="w-full text-sm font-semibold text-on-surface text-center truncate">
-        {{ user.profile?.nickname || t("login.unknownUser") }}
+        {{ profile.nickname || t("login.unknownUser") }}
       </span>
-      <div v-if="user.level !== undefined || isVip" class="flex items-center gap-1.5">
-        <span
-          v-if="user.level !== undefined"
-          class="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold leading-none bg-amber-500/15 text-amber-600 dark:text-amber-400 tabular-nums"
-        >
-          Lv.{{ user.level }}
-        </span>
-        <img v-if="isVip" :src="vipImg" alt="VIP" class="h-4 shrink-0" />
-      </div>
-      <span
-        v-if="user.profile?.signature"
-        class="text-xs text-on-surface-variant text-center line-clamp-2"
-      >
-        {{ user.profile.signature }}
-      </span>
-      <SDivider class="w-full" />
-      <!-- 收藏计数 -->
-      <div class="w-full flex items-stretch justify-around gap-1">
-        <div
-          v-for="item in stats"
-          :key="item.key"
-          :title="item.label"
-          class="group flex flex-1 flex-col items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer transition-colors duration-200 hover:bg-on-surface/8 active:bg-on-surface/12"
-          @click="handleStatClick(item.key)"
-        >
-          <component
-            :is="item.icon"
-            class="size-4 text-on-surface-variant/70 transition-colors duration-200 group-hover:text-primary"
-          />
-          <span
-            class="text-sm font-semibold text-on-surface tabular-nums leading-none transition-colors duration-200 group-hover:text-primary"
-          >
-            {{ item.value }}
-          </span>
-        </div>
-      </div>
+      <STag v-if="profile.isVip" size="small" round>VIP</STag>
       <SDivider class="w-full" />
       <SButton variant="secondary" size="small" block @click="handleLogout">
         <template #icon><IconLucideLogOut /></template>
@@ -175,9 +178,32 @@ const handleLogout = async (): Promise<void> => {
     </div>
   </SPopover>
 
-  <SButton v-else class="app-no-drag" variant="tertiary" :size="40" circle @click="onTriggerClick">
+  <SButton
+    v-else
+    class="app-no-drag"
+    variant="tertiary"
+    :size="40"
+    circle
+    @click="onTriggerClick"
+  >
     <template #icon><IconLucideUserRound /></template>
   </SButton>
 
-  <LoginDialog v-model:open="loginOpen" />
+  <QrLoginDialog
+    v-if="qrAdapter"
+    v-model:open="loginOpen"
+    v-model:method-key="qrKey"
+    :paused="cookieOpen"
+    :title="t('login.platformTitle', { name: PLATFORM_SHORT_NAME.qqmusic })"
+    :method="qrOption ? t(qrOption.labelKey) : undefined"
+    :methods="account.qrLoginOptions"
+    :adapter="qrAdapter"
+    :cookie-login="() => (cookieOpen = true)"
+    @success="handleQrSuccess"
+  />
+  <LoginCookieDialog
+    v-model:open="cookieOpen"
+    platform="qqmusic"
+    :submit-cookie="submitCookie"
+  />
 </template>

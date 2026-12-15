@@ -16,6 +16,8 @@ import user_detail from "./user_detail";
 import song_url from "./song_url";
 import comment from "./comment";
 import { login_qr_key, login_qr_check } from "./login_qr";
+import liked_songs from "./liked_songs";
+import song_fav from "./song_fav";
 
 export const modules: Record<string, QMModule> = {
   leaderboard,
@@ -31,4 +33,6 @@ export const modules: Record<string, QMModule> = {
   comment,
   login_qr_key,
   login_qr_check,
+  liked_songs,
+  song_fav,
 };

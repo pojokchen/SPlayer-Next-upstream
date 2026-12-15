@@ -43,6 +43,7 @@ import {
 import { getNextTrackCandidate } from "./candidate";
 import { installPlayStats, onTrackEnded } from "./stats";
 import { useFavorite } from "@/composables/useFavorite";
+import { ensureQQMusicSongFans } from "@/apis/user/qqmusic";
 import { extractColorFromUrl } from "@/utils/color";
 import { handleError, isSkippableError } from "@/utils/errors";
 import { ErrorCode } from "@shared/types/errors";
@@ -1594,6 +1595,13 @@ export const initPlayer = async (): Promise<void> => {
   const media = useMediaStore();
   // 当前歌曲喜欢状态变化时同步到托盘菜单
   const fav = useFavorite();
+  watch(
+    () => media.track,
+    (track) => {
+      if (track?.source === "qqmusic") void ensureQQMusicSongFans([track.id]);
+    },
+    { immediate: true },
+  );
   watch(
     () => fav.isLiked(media.track),
     (liked) => window.api.player.syncLikeState(liked),

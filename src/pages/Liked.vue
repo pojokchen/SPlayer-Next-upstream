@@ -5,8 +5,9 @@ import type { PlaybackContext, Track } from "@shared/types/player";
 import type { ContentScope } from "@/types/collection";
 import type { DropdownMenuItem } from "@/components/ui/SDropdownMenu.vue";
 import { useLibraryStore } from "@/stores/library";
-import { useUserStore } from "@/stores/user";
+import { useDataStore } from "@/stores/data";
 import { useStatusStore } from "@/stores/status";
+import { ensureQQMusicSongFans, fetchQQMusicLikedSongs } from "@/apis/user/qqmusic";
 import SongList from "@/components/list/SongList.vue";
 import * as player from "@/core/player";
 import IconLucideListChecks from "~icons/lucide/list-checks";
@@ -14,8 +15,11 @@ import IconLucideRefreshCw from "~icons/lucide/refresh-cw";
 
 const { t } = useI18n();
 const library = useLibraryStore();
-const user = useUserStore();
+const data = useDataStore();
 const status = useStatusStore();
+const qmLoggedIn = computed(() => data.getPlatformProfile("qqmusic") !== null);
+const onlineTracks = shallowRef<Track[]>([]);
+const onlineLoading = ref(false);
 
 /** 当前 tab */
 const tab = computed({
@@ -41,18 +45,38 @@ const localTracks = computed<Track[]>(() => {
   return list;
 });
 
+/**
+ * 拉取 QM 我喜欢；未登录清空列表
+ */
+const loadOnline = async (): Promise<void> => {
+  if (!qmLoggedIn.value) {
+    onlineTracks.value = [];
+    return;
+  }
+  onlineLoading.value = true;
+  try {
+    const tracks = await fetchQQMusicLikedSongs();
+    onlineTracks.value = tracks ?? [];
+    if (tracks) void ensureQQMusicSongFans(tracks.map((track) => track.id));
+  } catch (error) {
+    console.warn("[liked] QM 我喜欢加载失败:", error);
+  } finally {
+    onlineLoading.value = false;
+  }
+};
+
 watch(
-  () => [tab.value, user.isLoggedIn, user.likedPlaylistId] as const,
-  ([nextTab, loggedIn, plId]) => {
-    if (nextTab !== "online" || !loggedIn || !plId) return;
-    user.ensureLikedPlaylist();
+  () => [tab.value, qmLoggedIn.value] as const,
+  ([nextTab, loggedIn]) => {
+    if (nextTab !== "online" || !loggedIn) return;
+    void loadOnline();
   },
   { immediate: true },
 );
 
 /** 当前 tab 的曲目 */
 const currentTracks = computed<Track[]>(() =>
-  tab.value === "local" ? localTracks.value : user.likedPlaylistTracks,
+  tab.value === "local" ? localTracks.value : onlineTracks.value,
 );
 
 const playbackContext = computed<PlaybackContext | undefined>(() => {
@@ -63,11 +87,10 @@ const playbackContext = computed<PlaybackContext | undefined>(() => {
       originName: t("liked.title"),
     };
   }
-  if (!user.likedPlaylistId) return undefined;
   return {
-    provider: "netease",
-    originId: user.likedPlaylistId,
-    originType: "playlist",
+    provider: "qqmusic",
+    originId: "liked",
+    originType: "page",
     originName: t("liked.title"),
   };
 });
@@ -103,7 +126,7 @@ const moreMenuItems = computed<DropdownMenuItem[]>(() => {
 
 const handleMoreMenu = (key: string): void => {
   if (key === "refresh") {
-    user.ensureLikedPlaylist(true);
+    void loadOnline();
   } else if (key === "batch") {
     songListRef.value?.enterBatch();
   }
@@ -195,7 +218,7 @@ const handleMoreMenu = (key: string): void => {
       </div>
       <!-- 在线 tab -->
       <div
-        v-else-if="tab === 'online' && !user.isLoggedIn"
+        v-else-if="tab === 'online' && !qmLoggedIn"
         key="online-login"
         class="flex-1 flex items-center justify-center"
       >
@@ -205,16 +228,15 @@ const handleMoreMenu = (key: string): void => {
         </div>
       </div>
       <div
-        v-else-if="tab === 'online' && user.likedPlaylistTracks.length > 0"
+        v-else-if="tab === 'online' && onlineTracks.length > 0"
         key="online-list"
         class="flex-1 min-h-0"
       >
         <SongList
           ref="songListRef"
-          :items="user.likedPlaylistTracks"
+          :items="onlineTracks"
           :search-query="searchQuery"
-          source="netease"
-          :collection-id="user.likedPlaylistId ?? undefined"
+          source="qqmusic"
           :playback-context="playbackContext"
           collection-type="playlist"
           sort-key="liked.online"
@@ -222,7 +244,7 @@ const handleMoreMenu = (key: string): void => {
         />
       </div>
       <div
-        v-else-if="tab === 'online' && user.likedPlaylistLoading"
+        v-else-if="tab === 'online' && onlineLoading"
         key="online-loading"
         class="flex-1 flex items-center justify-center"
       >

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { renderSVG } from "uqr";
-import type { QrLoginAdapter, QrLoginState } from "@/apis/login/platform";
+import type { QrLoginAdapter, QrLoginOption, QrLoginState } from "@/apis/login/platform";
 import type { PlatformProfile } from "@shared/types/platform";
 
 const props = defineProps<{
@@ -9,11 +9,16 @@ const props = defineProps<{
   adapter: QrLoginAdapter;
   title: string;
   method?: string;
+  /** 多种扫码方式；多于一种时在标题下切换 */
+  methods?: QrLoginOption[];
+  /** 当前扫码方式 */
+  methodKey?: string;
   autoFetch?: () => Promise<void>;
   cookieLogin?: () => void;
 }>();
 const emit = defineEmits<{
   "update:open": [value: boolean];
+  "update:methodKey": [value: string];
   success: [profile?: PlatformProfile];
 }>();
 const { t } = useI18n();
@@ -185,6 +190,18 @@ defineExpose({ refresh });
           </div>
           <div class="flex flex-col gap-1.5">
             <h2 class="text-2xl font-semibold leading-tight">{{ title }}</h2>
+            <div v-if="methods && methods.length > 1" class="flex gap-2">
+              <SButton
+                v-for="item in methods"
+                :key="item.key"
+                size="small"
+                :variant="item.key === methodKey ? 'secondary' : 'ghost'"
+                :type="item.key === methodKey ? 'primary' : 'default'"
+                @click="emit('update:methodKey', item.key)"
+              >
+                {{ t(item.labelKey) }}
+              </SButton>
+            </div>
             <p class="text-sm text-on-surface-variant">{{ method || t("login.qrTipWaiting") }}</p>
           </div>
         </header>
