@@ -41,6 +41,29 @@ export const ensureQQMusicSongFans = (mids: string[]): Promise<void> => {
   return task;
 };
 
+interface SongLikeResponse {
+  code?: number;
+  liked?: boolean;
+}
+
+/**
+ * 写入 QM 红心，并同步本地已查询状态
+ * @param songId - 数字歌曲 ID
+ * @param mid - 歌曲 MID，用于更新界面状态
+ * @param like - 是否加入我喜欢
+ * @returns 是否写入成功
+ */
+export const writeQQMusicSongLike = async (
+  songId: string,
+  mid: string,
+  like: boolean,
+): Promise<boolean> => {
+  const body = await qqmusic.song_like<SongLikeResponse>({ songId, like, timestamp: Date.now() });
+  if (body.code !== 200) return false;
+  if (mid) fans.set(mid, body.liked === true);
+  return true;
+};
+
 interface LikedSongsResponse {
   code?: number;
   total?: number;

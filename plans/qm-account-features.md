@@ -10,7 +10,7 @@
 
 - [x] 侧边栏登录改成 QM
 - [x] 我喜欢读取与红心状态
-- [ ] 红心写入
+- [x] 红心写入
 - [ ] 自建歌单与收藏歌单
 - [ ] 收藏专辑与关注歌手（只读）
 - [ ] 每日 30 首
@@ -35,11 +35,11 @@
 
 ## 2. 红心写入
 
-- [ ] 单独做带 zzc 签名和 ag-1 加密的写入通道，不扩展现有 `qmRequest`
-- [ ] 调 `music.musicasset.PlaylistDetailWrite` 的 `AddSonglist` / `DelSonglist`，参数 `{ dirId: 201, v_songInfo: [{ songId, songType }] }`
-- [ ] `songId` 用数字 ID，不用 MID
-- [ ] 明文返回或 80105 直接失败，不回退到 `qmRequest`
-- [ ] `useFavorite.toggle` 对 `qqmusic` 走这条通道，失败 toast，不改本地状态
+- [x] 单独做带 zzc 签名和 ag-1 加密的写入通道，不扩展现有 `qmRequest`
+- [x] 调 `music.musicasset.PlaylistDetailWrite` 的 `AddSonglist` / `DelSonglist`，参数 `{ dirId: 201, v_songInfo: [{ songId, songType }] }`
+- [x] `songId` 用数字 ID，不用 MID
+- [x] 明文返回或 80105 直接失败，不回退到 `qmRequest`
+- [x] `useFavorite.toggle` 对 `qqmusic` 走这条通道，失败 toast，不改本地状态
 
 现有 `qmRequest({ signed: true })` 只有 zzc，包不住 ag-1。
 

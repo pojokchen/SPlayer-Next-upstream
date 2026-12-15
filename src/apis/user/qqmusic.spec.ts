@@ -1,14 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/apis/qqmusic", () => ({
-  qqmusic: { liked_songs: vi.fn(), song_fav: vi.fn() },
+  qqmusic: { liked_songs: vi.fn(), song_fav: vi.fn(), song_like: vi.fn() },
 }));
 
 import { qqmusic } from "@/apis/qqmusic";
-import { ensureQQMusicSongFans, fetchQQMusicLikedSongs, readQQMusicSongFan } from "./qqmusic";
+import {
+  ensureQQMusicSongFans,
+  fetchQQMusicLikedSongs,
+  readQQMusicSongFan,
+  writeQQMusicSongLike,
+} from "./qqmusic";
 
 const liked = vi.mocked(qqmusic.liked_songs);
 const fav = vi.mocked(qqmusic.song_fav);
+const like = vi.mocked(qqmusic.song_like);
 
 describe("QM 我喜欢页面数据", () => {
   beforeEach(() => liked.mockReset());
@@ -42,5 +48,20 @@ describe("QM 我喜欢页面数据", () => {
     await Promise.all([ensureQQMusicSongFans(["mid42"]), ensureQQMusicSongFans(["mid42"])]);
     expect(readQQMusicSongFan("mid42")).toBe(true);
     expect(fav).toHaveBeenCalledTimes(1);
+  });
+
+  it("写入成功后更新已查询的红心状态", async () => {
+    like.mockResolvedValue({ code: 200, liked: true });
+    await expect(writeQQMusicSongLike("42", "mid42", true)).resolves.toBe(true);
+    expect(like).toHaveBeenCalledWith(expect.objectContaining({ songId: "42", like: true }));
+    expect(readQQMusicSongFan("mid42")).toBe(true);
+  });
+
+  it("写入失败时不改已查询状态", async () => {
+    fav.mockResolvedValue({ code: 200, fans: { mid7: false } });
+    await ensureQQMusicSongFans(["mid7"]);
+    like.mockResolvedValue({ code: 400, liked: false });
+    await expect(writeQQMusicSongLike("7", "mid7", true)).resolves.toBe(false);
+    expect(readQQMusicSongFan("mid7")).toBe(false);
   });
 });

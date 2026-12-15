@@ -3,7 +3,7 @@
  * 使用 fcg JSON 协议，搜索通过带 zzc 签名的 musics.fcg 发送。
  */
 
-import { createHash } from "node:crypto";
+import { createCipheriv, createHash, randomBytes } from "node:crypto";
 import { QM_API_URL, QM_HEADERS, SESSION_TTL, getCommonParams } from "./config";
 import {
   clearSessionCookies,
@@ -67,6 +67,9 @@ export const getQQMusicUin = (): string => {
 const MAX_RETRY = 2;
 const RETRY_BACKOFF = 300;
 
+/** ag-1 请求正文密钥，只用于写入类接口 */
+const AG1_REQUEST_KEY = Buffer.from("bd305f10d0ff74b6ef54dab835b5e1cf", "hex");
+
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 interface FcgResponse {
@@ -88,6 +91,38 @@ export interface QMRequestOptions {
   signed?: boolean;
 }
 
+/**
+ * 计算 musics.fcg 的 zzc 签名
+ * @param payload - 实际参与签名的 JSON
+ * @returns 以 zzc 开头的签名
+ */
+const zzcSign = (payload: string): string => {
+  const hash = createHash("sha1").update(payload).digest("hex");
+  const prefix = [23, 14, 6, 36, 16, 7, 19].map((index) => hash[index]).join("");
+  const suffix = [16, 1, 32, 12, 19, 27, 8, 5].map((index) => hash[index]).join("");
+  const mask = [
+    89, 39, 179, 150, 218, 82, 58, 252, 177, 52, 186, 123, 120, 64, 242, 133, 143, 161, 121, 179,
+  ];
+  const middle = Buffer.from(
+    mask.map((value, index) => value ^ parseInt(hash.slice(index * 2, index * 2 + 2), 16)),
+  )
+    .toString("base64")
+    .replace(/[/+=]/g, "");
+  return `zzc${prefix}${middle}${suffix}`.toLowerCase();
+};
+
+/**
+ * 把明文 JSON 封成 ag-1 正文
+ * @param payload - 加密前的 JSON
+ * @returns nonce、密文和认证标签
+ */
+const encryptAg1 = (payload: string): Buffer => {
+  const nonce = randomBytes(12);
+  const cipher = createCipheriv("aes-128-gcm", AG1_REQUEST_KEY, nonce);
+  const encrypted = Buffer.concat([cipher.update(payload, "utf8"), cipher.final()]);
+  return Buffer.concat([nonce, encrypted, cipher.getAuthTag()]);
+};
+
 /** 发起一次 fcg POST */
 const postRaw = async (
   body: unknown,
@@ -101,18 +136,7 @@ const postRaw = async (
   const url = new URL(signed ? "musics.fcg" : QM_API_URL, QM_API_URL);
   if (signed) {
     // 签名必须基于实际发送的 JSON 字符串，重新序列化会改变校验结果。
-    const hash = createHash("sha1").update(payload).digest("hex");
-    const prefix = [23, 14, 6, 36, 16, 7, 19].map((index) => hash[index]).join("");
-    const suffix = [16, 1, 32, 12, 19, 27, 8, 5].map((index) => hash[index]).join("");
-    const mask = [
-      89, 39, 179, 150, 218, 82, 58, 252, 177, 52, 186, 123, 120, 64, 242, 133, 143, 161, 121, 179,
-    ];
-    const middle = Buffer.from(
-      mask.map((value, index) => value ^ parseInt(hash.slice(index * 2, index * 2 + 2), 16)),
-    )
-      .toString("base64")
-      .replace(/[/+=]/g, "");
-    url.searchParams.set("sign", `zzc${prefix}${middle}${suffix}`.toLowerCase());
+    url.searchParams.set("sign", zzcSign(payload));
   }
 
   const res = await fetch(url.toString(), {
@@ -251,6 +275,62 @@ export const qmRequest = async <T = unknown>(
     }
   }
   throw lastErr;
+};
+
+/**
+ * 发送一次带 zzc 签名和 ag-1 加密的写入请求
+ * @param module - 业务 module
+ * @param method - 业务 method
+ * @param param - 业务参数
+ * @returns 业务数据；业务码非零时抛错且不重试
+ */
+export const qmSignedRequest = async <T = unknown>(
+  module: string,
+  method: string,
+  param: Record<string, unknown>,
+): Promise<T> => {
+  const cookies = getQQMusicCookies();
+  const musickey = cookies.qm_keyst || cookies.qqmusic_key;
+  const uin = getQQMusicUin();
+  const loginType =
+    cookies.tmeLoginType !== undefined
+      ? Number(cookies.tmeLoginType)
+      : musickey?.startsWith("W_X")
+        ? 1
+        : 2;
+  const payload = JSON.stringify({
+    comm: {
+      ...getCommonParams(),
+      ...(uin && uin !== "0" ? { uin, qq: uin } : {}),
+      ...(musickey ? { authst: musickey, tmeLoginType: loginType } : {}),
+    },
+    request: { module, method, param },
+  });
+  const url = new URL("musics.fcg", QM_API_URL);
+  url.searchParams.set("_", String(Date.now()));
+  url.searchParams.set("encoding", "ag-1");
+  url.searchParams.set("sign", zzcSign(payload));
+  const cookieStr = sessionToCookieHeader(cookies);
+  const body = encryptAg1(payload);
+  const bytes = new ArrayBuffer(body.byteLength);
+  new Uint8Array(bytes).set(body);
+  const res = await fetch(url.toString(), {
+    method: "POST",
+    headers: {
+      ...QM_HEADERS,
+      "Content-Type": "application/octet-stream",
+      ...(cookieStr ? { Cookie: cookieStr } : { Cookie: "tmeLoginType=-1;" }),
+    },
+    body: bytes,
+    signal: AbortSignal.timeout(8000),
+  });
+  const data = (await res.json()) as FcgResponse;
+  const outerCode = data.code ?? 0;
+  const innerCode = data.request?.code ?? 0;
+  if (outerCode !== 0 || innerCode !== 0) {
+    throw new Error(`QM API 错误: outer=${outerCode} inner=${innerCode}`);
+  }
+  return data.request?.data as T;
 };
 
 /** 调试用：取当前 session 快照 */
