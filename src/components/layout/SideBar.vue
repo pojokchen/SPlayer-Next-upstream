@@ -8,7 +8,8 @@ import { SIDEBAR_NAV_META, applySavedOrder, isNavFeatureOff } from "@/utils/side
 import { useSettingsStore } from "@/stores/settings";
 import { useStatusStore } from "@/stores/status";
 import { usePlaylistStore } from "@/stores/playlist";
-import { useUserStore } from "@/stores/user";
+import { useDataStore } from "@/stores/data";
+import { useQQMusicPlaylists } from "@/composables/useQQMusicPlaylists";
 import { useDownloadStore } from "@/stores/download";
 import { useHeartMode } from "@/composables/useHeartMode";
 import { useResponsiveLayout } from "@/composables/useResponsiveLayout";
@@ -29,7 +30,12 @@ const route = useRoute();
 const { appearance, system: systemSettings } = useSettingsStore();
 const status = useStatusStore();
 const playlistStore = usePlaylistStore();
-const userStore = useUserStore();
+const data = useDataStore();
+const {
+  created: createdPlaylists,
+  subscribed: favPlaylists,
+  refresh: loadOnlinePlaylists,
+} = useQQMusicPlaylists();
 const downloadStore = useDownloadStore();
 const { enterHeartMode } = useHeartMode();
 const { sidebarCollapsed } = useResponsiveLayout();
@@ -57,7 +63,8 @@ const handleCreate = (): void => {
 /** 新建成功后跳转到该歌单 */
 const handleCreated = (playlistId: string, scope: ContentScope): void => {
   status.myPlaylistSource = scope;
-  router.push(`/collection/${scope === "local" ? "local" : "netease"}/playlist/${playlistId}`);
+  router.push(`/collection/${scope === "local" ? "local" : "qqmusic"}/playlist/${playlistId}`);
+  if (scope !== "local") void loadOnlinePlaylists();
 };
 
 /** 我的歌单分组头部 */
@@ -119,8 +126,8 @@ const myPlaylistItems = computed<SMenuItem[]>(() => {
         cover: pl.cover ?? "",
         showCover,
       }))
-    : userStore.createdPlaylists.slice(1).map((pl) => ({
-        key: `/collection/netease/playlist/${pl.id}`,
+    : createdPlaylists.value.map((pl) => ({
+        key: `/collection/qqmusic/playlist/${pl.id}`,
         label: pl.name,
         icon: markRaw(IconLucideListMusic),
         cover: pl.cover ?? "",
@@ -136,8 +143,8 @@ const myPlaylistItems = computed<SMenuItem[]>(() => {
 const subscribedItems = computed<SMenuItem[]>(() => {
   const showCover = appearance.sidebarPlaylistCover;
   const hidden = hiddenKeys.value;
-  const items: SMenuItem[] = userStore.subscribedPlaylists.map((pl) => ({
-    key: `/collection/netease/playlist/${pl.id}`,
+  const items: SMenuItem[] = favPlaylists.value.map((pl) => ({
+    key: `/collection/qqmusic/playlist/${pl.id}`,
     label: pl.name,
     icon: markRaw(IconLucideListMusic),
     cover: pl.cover ?? "",
@@ -325,12 +332,16 @@ const prunePlaylistArchive = (existing: ReadonlySet<string>): void => {
 // 本地歌单加载完成后即可收敛
 // 在线部分仅在已登录且列表非空时清理
 watch(
-  () => [playlistStore.playlists, userStore.isLoggedIn ? userStore.playlists : null] as const,
+  () =>
+    [
+      playlistStore.playlists,
+      data.getPlatformProfile("qqmusic") ? createdPlaylists.value.concat(favPlaylists.value) : null,
+    ] as const,
   ([localLists, onlineLists]) => {
     const existing = new Set<string>();
     for (const pl of localLists) existing.add(`/collection/local/playlist/${pl.id}`);
     if (onlineLists && onlineLists.length > 0) {
-      for (const pl of onlineLists) existing.add(`/collection/netease/playlist/${pl.id}`);
+      for (const pl of onlineLists) existing.add(`/collection/qqmusic/playlist/${pl.id}`);
     }
     if (existing.size === 0) return;
     prunePlaylistArchive(existing);
@@ -341,7 +352,12 @@ watch(
 onMounted(() => {
   if (!playlistStore.initialized) playlistStore.load();
   void downloadStore.init();
+  void loadOnlinePlaylists();
 });
+watch(
+  () => data.getPlatformProfile("qqmusic"),
+  () => void loadOnlinePlaylists(),
+);
 </script>
 
 <template>

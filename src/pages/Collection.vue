@@ -9,6 +9,7 @@ import { useCopyText } from "@/composables/useCopyText";
 import { useRouteScrollMemory } from "@/composables/useRouteScrollMemory";
 import { useCollectionSubscribe } from "@/composables/collection/useCollectionSubscribe";
 import { usePlaylistManage } from "@/composables/collection/usePlaylistManage";
+import { useQQMusicPlaylists } from "@/composables/useQQMusicPlaylists";
 import SongList from "@/components/list/SongList.vue";
 import { formatTime } from "@/utils/time";
 import { coverTransitionActive, getCoverPreview } from "@/services/coverTransition";
@@ -194,7 +195,7 @@ const moreMenuItems = computed<DropdownMenuItem[]>(() => {
       label: t("collection.delete", { type: typeLabel.value }),
       icon: IconLucideTrash2,
       separator: true,
-      show: manage.canManage.value,
+      show: manage.canDelete.value,
     },
     {
       key: "more",
@@ -246,6 +247,12 @@ const handleMoreMenu = (key: string) => {
       break;
   }
 };
+
+/** 深链打开时侧边栏可能还没拉过列表，先刷新再判断收藏和删除 */
+const qqPlaylists = useQQMusicPlaylists();
+if (source === "qqmusic" && type === "playlist") {
+  void qqPlaylists.refresh();
+}
 
 void loadCollection();
 

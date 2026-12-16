@@ -2,6 +2,8 @@ import type { Ref } from "vue";
 import type { Collection } from "@/types/collection";
 import { usePlaylistStore } from "@/stores/playlist";
 import { useUserStore } from "@/stores/user";
+import { deleteQQMusicPlaylist } from "@/apis/playlist/account";
+import { useQQMusicPlaylists } from "@/composables/useQQMusicPlaylists";
 import { toast } from "@/composables/useToast";
 
 export interface PlaylistManageOptions {
@@ -25,6 +27,7 @@ export const usePlaylistManage = (
   const { t } = useI18n();
   const playlistStore = usePlaylistStore();
   const userStore = useUserStore();
+  const qqPlaylists = useQQMusicPlaylists();
 
   /** 是否可管理 */
   const canManage = computed(() => {
@@ -35,6 +38,17 @@ export const usePlaylistManage = (
     const isCreated = userStore.createdPlaylists.some((item) => item.id === current.id);
     const isLiked = userStore.likedPlaylistId === current.id;
     return isCreated && !isLiked;
+  });
+
+  /** QM 只能删除自建歌单，没有改名接口 */
+  const canDelete = computed(() => {
+    const current = collection.value;
+    if (current?.source === "qqmusic" && current.type === "playlist") {
+      if (!qqPlaylists.ready.value) return false;
+      const mine = qqPlaylists.created.value.find((item) => item.id === current.id);
+      return Boolean(mine && mine.dirid > 206);
+    }
+    return canManage.value;
   });
 
   /** 编辑弹窗 */
@@ -91,6 +105,15 @@ export const usePlaylistManage = (
     try {
       if (current.source === "local") {
         await playlistStore.remove(current.id);
+      } else if (current.source === "qqmusic") {
+        const mine = qqPlaylists.created.value.find((item) => item.id === current.id);
+        if (!mine || mine.dirid <= 206) {
+          toast.error(t("liked.toast.failed"));
+          deleteOpen.value = false;
+          return;
+        }
+        await deleteQQMusicPlaylist(mine.dirid);
+        await qqPlaylists.refresh();
       } else {
         await userStore.deletePlaylist(current.id);
       }
@@ -105,6 +128,7 @@ export const usePlaylistManage = (
 
   return {
     canManage,
+    canDelete,
     editOpen,
     editTitle,
     editDescription,

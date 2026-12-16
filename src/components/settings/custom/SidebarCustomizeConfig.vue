@@ -13,7 +13,7 @@ import { SIDEBAR_NAV_META, applySavedOrder, isNavFeatureOff } from "@/utils/side
 import { useSettingsStore } from "@/stores/settings";
 import { useStatusStore } from "@/stores/status";
 import { usePlaylistStore } from "@/stores/playlist";
-import { useUserStore } from "@/stores/user";
+import { useQQMusicPlaylists } from "@/composables/useQQMusicPlaylists";
 import { dialog } from "@/composables/useDialog";
 
 defineOptions({ inheritAttrs: false });
@@ -22,7 +22,7 @@ const { t } = useI18n();
 const settings = useSettingsStore();
 const status = useStatusStore();
 const playlistStore = usePlaylistStore();
-const userStore = useUserStore();
+const { created: createdPlaylists, subscribed: favPlaylists, refresh } = useQQMusicPlaylists();
 const open = ref(false);
 
 interface EditorGroup {
@@ -54,6 +54,7 @@ const subscribedListEl = ref<HTMLElement | null>(null);
 
 watch(open, (val) => {
   if (!val) return;
+  void refresh();
   groups.value = settings.appearance.sidebarNavGroups.map((group) => ({
     id: nextGroupId++,
     name: group.name,
@@ -230,8 +231,8 @@ const myRows = computed(() => {
           key: `/collection/local/playlist/${pl.id}`,
           title: pl.title,
         }))
-      : userStore.createdPlaylists.slice(1).map((pl) => ({
-          key: `/collection/netease/playlist/${pl.id}`,
+      : createdPlaylists.value.map((pl) => ({
+          key: `/collection/qqmusic/playlist/${pl.id}`,
           title: pl.name,
         }));
   return applySavedOrder(rows, playlistOrder.value[myOrderKey.value]);
@@ -240,8 +241,8 @@ const myRows = computed(() => {
 /** 「收藏的歌单」行（应用工作副本顺序） */
 const subscribedRows = computed(() =>
   applySavedOrder(
-    userStore.subscribedPlaylists.map((pl) => ({
-      key: `/collection/netease/playlist/${pl.id}`,
+    favPlaylists.value.map((pl) => ({
+      key: `/collection/qqmusic/playlist/${pl.id}`,
       title: pl.name,
     })),
     playlistOrder.value.subscribed,

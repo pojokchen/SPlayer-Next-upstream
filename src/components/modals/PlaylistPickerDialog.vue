@@ -2,7 +2,9 @@
 import type { Track } from "@shared/types/player";
 import type { ContentScope } from "@/types/collection";
 import { usePlaylistStore } from "@/stores/playlist";
-import { useUserStore } from "@/stores/user";
+import { useDataStore } from "@/stores/data";
+import { addQQMusicPlaylistSongs, fetchQQMusicCreatedPlaylists } from "@/apis/playlist/account";
+import type { QQMusicPlaylist } from "@/apis/playlist/account";
 import { toast } from "@/composables/useToast";
 import PlaylistCreateDialog from "./PlaylistCreateDialog.vue";
 import IconLucidePlus from "~icons/lucide/plus";
@@ -18,11 +20,31 @@ const emit = defineEmits<{ "update:open": [value: boolean] }>();
 
 const { t } = useI18n();
 const playlistStore = usePlaylistStore();
-const userStore = useUserStore();
+const data = useDataStore();
+const onlinePlaylists = shallowRef<QQMusicPlaylist[]>([]);
+
+/**
+ * 打开在线模式时读取 QM 自建歌单
+ */
+const loadOnline = async (): Promise<void> => {
+  if (props.mode !== "online" || !data.getPlatformProfile("qqmusic")) {
+    onlinePlaylists.value = [];
+    return;
+  }
+  onlinePlaylists.value = (await fetchQQMusicCreatedPlaylists()) ?? [];
+};
+
+watch(
+  () => [props.open, props.mode] as const,
+  ([open]) => {
+    if (open) void loadOnline();
+  },
+);
 
 /** 列表项的统一形状 */
 interface PickerEntry {
   id: string;
+  dirid?: number;
   name: string;
   cover?: string;
   trackCount: number;
@@ -38,17 +60,13 @@ const entries = computed<PickerEntry[]>(() => {
       trackCount: pl.trackCount ?? 0,
     }));
   }
-  // 跳过"我喜欢"，红心按钮负责那条路径
-  return userStore.createdPlaylists
-    .filter(
-      (pl): pl is typeof pl & { id: string } => !!pl.id && pl.id !== userStore.likedPlaylistId,
-    )
-    .map((pl) => ({
-      id: pl.id,
-      name: pl.name,
-      cover: pl.cover,
-      trackCount: pl.trackCount ?? 0,
-    }));
+  return onlinePlaylists.value.map((pl) => ({
+    id: pl.id ?? "",
+    dirid: pl.dirid,
+    name: pl.name,
+    cover: pl.cover,
+    trackCount: pl.trackCount ?? 0,
+  }));
 });
 
 const createDialogOpen = ref(false);
@@ -56,18 +74,20 @@ const submitting = ref(false);
 
 /**
  * 分类型添加歌曲
- * @param playlistId 歌单 ID
+ * @param entry - 选中的歌单
  */
-const handlePick = async (playlistId: string): Promise<void> => {
+const handlePick = async (entry: PickerEntry): Promise<void> => {
   if (submitting.value) return;
   submitting.value = true;
   try {
     let count = 0;
     if (props.mode === "local") {
-      count = await playlistStore.addTracks(playlistId, props.tracks);
+      count = await playlistStore.addTracks(entry.id, props.tracks);
     } else {
-      const ids = props.tracks.map((track) => track.id);
-      count = await userStore.addTracksToPlaylist(playlistId, ids);
+      const songIds = props.tracks
+        .map((track) => track.extId ?? (/^\d+$/.test(track.id) ? track.id : ""))
+        .filter((id) => id);
+      count = await addQQMusicPlaylistSongs(entry.dirid ?? 0, songIds);
     }
     if (count > 0) {
       toast.success(t("collection.tracksAdded", { count }));
@@ -113,7 +133,7 @@ const handlePick = async (playlistId: string): Promise<void> => {
         :key="entry.id"
         class="flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-on-surface/5 transition-colors"
         :class="submitting ? 'pointer-events-none opacity-50' : ''"
-        @click="handlePick(entry.id)"
+        @click="handlePick(entry)"
       >
         <SImg :src="entry.cover" :alt="entry.name" class="size-12 rounded-md shrink-0" />
         <div class="flex-1 min-w-0 flex flex-col gap-0.5">

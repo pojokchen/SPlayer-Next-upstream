@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { ContentScope } from "@/types/collection";
 import { usePlaylistStore } from "@/stores/playlist";
-import { useUserStore } from "@/stores/user";
+import { useDataStore } from "@/stores/data";
+import { createQQMusicPlaylist } from "@/apis/playlist/account";
 import { toast } from "@/composables/useToast";
 
 const props = defineProps<{
@@ -19,11 +20,10 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const playlistStore = usePlaylistStore();
-const userStore = useUserStore();
+const data = useDataStore();
 
 const scope = ref<ContentScope>(props.mode);
 const name = ref("");
-const privacy = ref<0 | 10>(0);
 const submitting = ref(false);
 
 const typeTabs = computed(() => [
@@ -38,7 +38,6 @@ watch(
     if (!open) return;
     scope.value = props.mode;
     name.value = props.initialName?.trim() ?? "";
-    privacy.value = 0;
     submitting.value = false;
   },
 );
@@ -52,7 +51,11 @@ const handleConfirm = async (): Promise<void> => {
     if (scope.value === "local") {
       id = (await playlistStore.create(title)).id;
     } else {
-      id = (await userStore.createPlaylist(title, privacy.value)).id;
+      if (!data.getPlatformProfile("qqmusic")) {
+        toast.warning(t("liked.toast.needLogin"));
+        return;
+      }
+      id = (await createQQMusicPlaylist(title)).id;
     }
     if (!id) {
       toast.error(t("liked.toast.failed"));
@@ -109,14 +112,6 @@ const handleConfirm = async (): Promise<void> => {
               @keyup.enter="handleConfirm"
             />
           </label>
-          <div class="flex items-center gap-2">
-            <span class="text-on-surface">{{ t("collection.privacy.private") }}</span>
-            <SSwitch
-              :model-value="privacy === 10"
-              :disabled="submitting"
-              @update:model-value="(value: boolean) => (privacy = value ? 10 : 0)"
-            />
-          </div>
         </div>
       </template>
     </STabs>

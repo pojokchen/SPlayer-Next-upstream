@@ -36,6 +36,8 @@ const NON_CACHEABLE: ReadonlySet<string> = new Set([
   "login_qr_check",
   "song_fav",
   "song_like",
+  "playlist_write",
+  "fav_playlist_write",
 ]);
 
 const hashParams = (params: unknown): string =>
