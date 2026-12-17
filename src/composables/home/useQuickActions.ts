@@ -1,11 +1,9 @@
 import { useUserStore } from "@/stores/user";
-import { useHeartMode } from "@/composables/useHeartMode";
 import { useFmMode } from "@/composables/useFmMode";
 import { toast } from "@/composables/useToast";
 import * as player from "@/core/player";
 import IconDices from "~icons/lucide/dices";
 import IconCalendarDays from "~icons/lucide/calendar-days";
-import IconHeart from "~icons/sp/heart-mode";
 import IconRadio from "~icons/lucide/radio";
 
 /**
@@ -15,7 +13,6 @@ export const useQuickActions = () => {
   const { t } = useI18n();
   const router = useRouter();
   const user = useUserStore();
-  const { enterHeartMode } = useHeartMode();
   const { enterFmMode } = useFmMode();
 
   /** 试试手气 */
@@ -40,9 +37,6 @@ export const useQuickActions = () => {
     if (onlineTrack) await player.playNow(onlineTrack);
   }, 800);
 
-  /** 进入心动模式 */
-  const playHeartMode = useThrottleFn(() => enterHeartMode(), 800);
-
   /** 进入猜你喜欢 */
   const playFm = useThrottleFn(() => enterFmMode(), 800);
 
@@ -59,12 +53,6 @@ export const useQuickActions = () => {
       title: t("home.quickActions.daily.title"),
       desc: t("home.quickActions.daily.desc"),
       run: () => router.push("/daily"),
-    },
-    {
-      icon: IconHeart,
-      title: t("home.quickActions.heartMode.title"),
-      desc: t("home.quickActions.heartMode.desc"),
-      run: playHeartMode,
     },
     {
       icon: IconRadio,

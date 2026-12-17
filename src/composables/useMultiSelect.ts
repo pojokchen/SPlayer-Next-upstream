@@ -94,7 +94,6 @@ export const useMultiSelect = (items: Ref<Track[]>, options: MultiSelectOptions)
   const canRemove = computed(
     () => options.collectionType.value === "playlist" && options.canRemove?.value !== false,
   );
-  const canRemoveFromCloud = computed(() => options.collectionType.value === "cloud");
 
   const collectionTypeLabel = computed(() => {
     const map: Record<string, string> = {
@@ -105,7 +104,7 @@ export const useMultiSelect = (items: Ref<Track[]>, options: MultiSelectOptions)
     return options.collectionType.value ? (map[options.collectionType.value] ?? "") : "";
   });
 
-  type DeleteAction = "remove" | "file" | "cloud";
+  type DeleteAction = "remove" | "file";
   const deleteConfirmOpen = ref(false);
   const pendingDeleteTracks = shallowRef<Track[]>([]);
   const pendingDeleteAction = ref<DeleteAction>("remove");
@@ -127,8 +126,6 @@ export const useMultiSelect = (items: Ref<Track[]>, options: MultiSelectOptions)
           await libraryStore.deleteTracks(paths);
           await player.purgeDeletedTracks(ids);
         }
-      } else if (pendingDeleteAction.value === "cloud") {
-        await userStore.removeCloudTracks(ids);
       } else if (options.collectionId.value) {
         if (options.source.value === "local") {
           await playlistStore.removeTracks(options.collectionId.value, ids);
@@ -158,7 +155,6 @@ export const useMultiSelect = (items: Ref<Track[]>, options: MultiSelectOptions)
   /** 确认弹窗标题 */
   const deleteDialogTitle = computed(() => {
     if (pendingDeleteAction.value === "file") return t("songList.delete.fileTitle");
-    if (pendingDeleteAction.value === "cloud") return t("cloud.removeTitle");
     return t("collection.removeFrom", { type: collectionTypeLabel.value });
   });
 
@@ -171,13 +167,9 @@ export const useMultiSelect = (items: Ref<Track[]>, options: MultiSelectOptions)
       if (pendingDeleteAction.value === "file") {
         return t("songList.delete.fileConfirmOne", { title });
       }
-      if (pendingDeleteAction.value === "cloud") {
-        return t("cloud.removeConfirmOne", { title });
-      }
       return t("songList.delete.removeConfirmOne", { title, type });
     }
     if (pendingDeleteAction.value === "file") return t("songList.delete.fileConfirm", { count });
-    if (pendingDeleteAction.value === "cloud") return t("cloud.removeConfirm", { count });
     return t("songList.delete.removeConfirm", { count, type });
   });
 
@@ -194,10 +186,6 @@ export const useMultiSelect = (items: Ref<Track[]>, options: MultiSelectOptions)
 
   const batchDelete = (): void => {
     requestDelete(selectedItems.value, "file");
-  };
-
-  const batchRemoveFromCloud = (): void => {
-    requestDelete(selectedItems.value, "cloud");
   };
 
   /** 批量下载（跳过本地曲目） */
@@ -225,7 +213,6 @@ export const useMultiSelect = (items: Ref<Track[]>, options: MultiSelectOptions)
     toggleSelectAll,
     // 集合信息
     canRemove,
-    canRemoveFromCloud,
     collectionTypeLabel,
     // 删除弹窗
     deleteConfirmOpen,
@@ -238,7 +225,6 @@ export const useMultiSelect = (items: Ref<Track[]>, options: MultiSelectOptions)
     addToQueue,
     batchRemove,
     batchDelete,
-    batchRemoveFromCloud,
     batchDownload,
   };
 };

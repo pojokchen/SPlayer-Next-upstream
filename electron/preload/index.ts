@@ -37,7 +37,6 @@ import type { RecognitionConfig, RecognitionEvent } from "@shared/types/recognit
 import type { PlayEventInput, FavoriteEventInput } from "@shared/types/stats";
 import type { TagEditRequest } from "@shared/types/tagEditor";
 import type { UpdateEvent } from "@shared/types/update";
-import type { CloudUploadProgress } from "@shared/types/cloudUpload";
 import type { MusicCommentQuery } from "@shared/types/comment";
 import type { AiModelSaveInput } from "@shared/types/ai";
 import type { DesktopLyricUnlockButtonBounds, TaskbarLyricLayoutEvent } from "@shared/types/window";
@@ -545,16 +544,6 @@ const api = {
     // 手动写入 cookie 登录
     setCookie: (platform: string, cookie: string) =>
       ipcRenderer.invoke("apis:setCookie", platform, cookie),
-  },
-  cloud: {
-    // 弹出文件选择器选择待上传歌曲
-    pickSongs: () => ipcRenderer.invoke("cloud:pickSongs"),
-    // 上传单首(path + 队列项 id)
-    uploadSong: (path: string, uploadId: string) =>
-      ipcRenderer.invoke("cloud:uploadSong", path, uploadId),
-    // 订阅上传进度
-    onUploadProgress: (callback: (progress: CloudUploadProgress) => void) =>
-      subscribe<CloudUploadProgress>("cloud:upload-progress", callback),
   },
   lyrics: {
     // 按 id 直取某平台歌词

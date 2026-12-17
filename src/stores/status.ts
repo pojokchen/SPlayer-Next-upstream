@@ -54,9 +54,7 @@ export const useStatusStore = defineStore(
     const repeatMode = ref<RepeatMode>("list");
     /** 随机模式 */
     const shuffleMode = ref<ShuffleMode>("off");
-    /** 心动模式 */
-    const heartMode = ref(false);
-    /** 私人 FM 模式 */
+    /** 猜你喜欢 */
     const fmMode = ref(false);
     /** 私人 FM 选项偏好 */
     const fmOptions = ref<PersonalFmOptions>({ mode: "DEFAULT" });
@@ -167,7 +165,6 @@ export const useStatusStore = defineStore(
       playIndex,
       repeatMode,
       shuffleMode,
-      heartMode,
       fmMode,
       fmOptions,
       speed,
@@ -197,7 +194,6 @@ export const useStatusStore = defineStore(
         "playIndex",
         "repeatMode",
         "shuffleMode",
-        "heartMode",
         "fmOptions",
         "volume",
         "position",

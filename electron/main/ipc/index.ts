@@ -17,7 +17,6 @@ import { registerExternalApiIpc } from "./externalApi";
 import { registerMcpIpc } from "./mcp";
 import { registerStatsIpc } from "./stats";
 import { registerUpdateIpc } from "./update";
-import { registerCloudIpc } from "./cloud";
 import { registerCommentsIpc } from "./comments";
 import { registerAiModelIpc } from "./aiModel";
 import { registerPlaylistIpc } from "./playlist";
@@ -40,7 +39,6 @@ export const registerIpcHandlers = (onStartupComplete: () => void): void => {
   registerWindowIpc(onStartupComplete);
   registerPluginIpc();
   registerApisIpc();
-  registerCloudIpc();
   registerCommentsIpc();
   registerLyricsIpc();
   registerOpenccIpc();

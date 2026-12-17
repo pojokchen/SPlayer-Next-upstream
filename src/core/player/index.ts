@@ -926,7 +926,6 @@ export const playFrom = async (
   const status = useStatusStore();
   const media = useMediaStore();
   // 退出特殊模式
-  status.heartMode = false;
   status.fmMode = false;
   const start =
     startIndex ?? (status.shuffleMode === "on" ? Math.floor(Math.random() * items.length) : 0);
@@ -1010,28 +1009,6 @@ export const saveTrackTags = async (edits: TagEditRequest[]): Promise<TagWriteOu
 };
 
 /**
- * 进入心动模式：用智能推荐列表替换队列并从头播放
- * @param tracks - NCM 智能推荐曲目
- */
-export const playHeartMode = async (tracks: readonly Track[]): Promise<void> => {
-  if (tracks.length === 0) return;
-  const status = useStatusStore();
-  queue.setQueue(tracks);
-  status.playIndex = 0;
-  status.shuffleMode = "off";
-  status.heartMode = true;
-  // 心动 / FM 互斥
-  status.fmMode = false;
-  syncPlayMode();
-  await loadTrack(status.currentTrack, status.currentPlaybackContext);
-};
-
-/** 退出心动模式，保留当前队列继续播放 */
-export const exitHeartMode = (): void => {
-  useStatusStore().heartMode = false;
-};
-
-/**
  * 启动猜你喜欢播放
  * @returns 是否成功进入并开始播放
  */
@@ -1040,8 +1017,6 @@ export const playPersonalFm = async (): Promise<boolean> => {
   const track = await fm.start();
   if (!track) return false;
   status.fmMode = true;
-  // 心动 / 猜你喜欢互斥
-  status.heartMode = false;
   await loadTrack(track);
   return true;
 };
@@ -1268,11 +1243,11 @@ const onQueueEnded = async (): Promise<void> => {
 
 /**
  * 同步播放模式到主进程，特殊模式下回推实际生效的模式
- * 猜你喜欢持续播放且不随机，心动模式不随机
+ * 猜你喜欢持续播放且不随机
  */
 const syncPlayMode = (): void => {
   const status = useStatusStore();
-  const shuffleLocked = status.heartMode || status.fmMode;
+  const shuffleLocked = status.fmMode;
   window.api.player.syncPlayMode(
     status.fmMode ? "list" : status.repeatMode,
     shuffleLocked ? "off" : status.shuffleMode,
@@ -1318,8 +1293,8 @@ export const toggleShuffleMode = (): void => {
  */
 export const setShuffleMode = (mode: ShuffleMode): void => {
   const status = useStatusStore();
-  // 心动 / 猜你喜欢禁止随机、模式无变化时不必洗牌，但都要回推真实模式纠正系统媒体控件
-  if (status.heartMode || status.fmMode || status.shuffleMode === mode) {
+  // 猜你喜欢禁止随机、模式无变化时不必洗牌，但都要回推真实模式纠正系统媒体控件
+  if (status.fmMode || status.shuffleMode === mode) {
     syncPlayMode();
     return;
   }
@@ -1548,8 +1523,11 @@ export const initPlayer = async (): Promise<void> => {
     (index) => window.api.player.syncQueueIndex(index),
     { immediate: true },
   );
-  // 进入或退出心动 / 猜你喜欢时生效的随机、循环模式随之变化
-  stopPlayModeSync = watch([() => status.heartMode, () => status.fmMode], () => syncPlayMode());
+  // 进入或退出猜你喜欢时生效的随机、循环模式随之变化
+  stopPlayModeSync = watch(
+    () => status.fmMode,
+    () => syncPlayMode(),
+  );
   // 独立来源曲目恢复前等待所属插件，其余插件继续在后台启动。
   await usePluginsStore().load(
     status.currentTrack?.source === "plugin" ? status.currentTrack.plugin?.pluginId : undefined,

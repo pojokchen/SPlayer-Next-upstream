@@ -32,7 +32,5 @@ export type SongListSortKey =
   | "collection.album"
   | "collection.playlist"
   | "collection.radio"
-  | "collection.cloud"
   | "artist"
-  | "history"
-  | "cloud";
+  | "history";

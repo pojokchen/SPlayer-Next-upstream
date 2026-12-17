@@ -201,7 +201,6 @@
     "history": "Play History",
     "download": "Downloads",
     "favorites": "Favorites",
-    "cloud": "My Cloud",
     "streaming": "Media Sources",
     "stats": "Stats",
     "reload": "Reload",
@@ -318,10 +317,6 @@
       "daily": {
         "title": "Daily picks",
         "desc": "Fresh picks every day"
-      },
-      "heartMode": {
-        "title": "Heart mode",
-        "desc": "Smart play by your taste"
       },
       "fm": {
         "title": "Guess you like",
@@ -483,14 +478,6 @@
     "next": "Next",
     "transitioning": "Crossfade",
     "automixing": "AutoMix",
-    "heartMode": {
-      "needLogin": "Sign in to use Heart Mode",
-      "noSeed": "No seed track available for Heart Mode",
-      "loading": "Starting Heart Mode…",
-      "entered": "Heart Mode started",
-      "already": "Already in Heart Mode",
-      "failed": "Failed to start Heart Mode, please try again later"
-    },
     "fm": {
       "needLogin": "Sign in to use Guess You Like",
       "loading": "Starting Guess You Like…",
@@ -657,51 +644,6 @@
       "needLogin": "Please log in first",
       "unsupported": "This source does not support liking",
       "failed": "Action failed, please try again"
-    }
-  },
-  "cloud": {
-    "title": "My Cloud",
-    "empty": "No songs in your cloud yet",
-    "needLogin": "Sign in to view your cloud library",
-    "removeAction": "Remove from cloud",
-    "removeTitle": "Remove from Cloud",
-    "removeConfirmOne": "Remove \"{title}\" from your cloud? This cannot be undone.",
-    "removeConfirm": "Remove {count} songs from your cloud? This cannot be undone.",
-    "match": {
-      "action": "Match song info",
-      "title": "Match Cloud Song Info",
-      "sourceId": "Source Song ID",
-      "targetId": "Target Song ID",
-      "targetIdPlaceholder": "Enter the song ID to match",
-      "verify": "Verify",
-      "verified": "Verified",
-      "confirm": "Confirm Match",
-      "inputRequired": "Please enter a song ID to match",
-      "invalidId": "Please enter a valid numeric song ID",
-      "notFound": "Song not found, please try again",
-      "verifySuccess": "Verification succeeded",
-      "verifyFailed": "Verification failed, please try again",
-      "needLogin": "Please sign in to your NCM account first",
-      "sameId": "Target ID is the same as the source song ID",
-      "needVerify": "Please verify the target song ID first",
-      "success": "Cloud song info matched successfully",
-      "failed": "Match failed, please try again"
-    },
-    "upload": {
-      "button": "Upload",
-      "title": "Upload to Cloud",
-      "selectFile": "Select files",
-      "emptyHint": "Click Select files to add songs",
-      "clearFinished": "Clear finished",
-      "instant": "Instant",
-      "done": "Done",
-      "reading": "Reading",
-      "retry": "Retry",
-      "remove": "Remove",
-      "capacityFull": "Not enough cloud space",
-      "riskTip": "Uploading may get your account flagged or restricted, so use it with care. After uploading, the cloud needs some time to match the song — refresh again later to check.",
-      "error": "Upload failed",
-      "errorWithCode": "Upload failed ({code})"
     }
   },
   "history": {
@@ -2461,11 +2403,6 @@
         "copyTitle": "Copy Radio Title",
         "copyId": "Copy Radio ID",
         "copyUrl": "Share Radio Link"
-      },
-      "cloud": {
-        "copyTitle": "Copy Cloud Title",
-        "copyId": "Copy Cloud ID",
-        "copyUrl": "Share Cloud Link"
       }
     }
   },

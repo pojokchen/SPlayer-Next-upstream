@@ -201,7 +201,6 @@
     "history": "播放历史",
     "download": "下载管理",
     "favorites": "我的收藏",
-    "cloud": "我的云盘",
     "streaming": "媒体源",
     "stats": "统计",
     "reload": "热重载",
@@ -318,10 +317,6 @@
       "daily": {
         "title": "每日推荐",
         "desc": "每天为你精选"
-      },
-      "heartMode": {
-        "title": "心动模式",
-        "desc": "根据喜好智能播放"
       },
       "fm": {
         "title": "猜你喜欢",
@@ -483,14 +478,6 @@
     "next": "下一首",
     "transitioning": "过渡",
     "automixing": "AutoMix",
-    "heartMode": {
-      "needLogin": "登录后才能使用心动模式",
-      "noSeed": "暂无可用的心动种子歌曲",
-      "loading": "正在开启心动模式…",
-      "entered": "已开启心动模式",
-      "already": "已处于心动模式",
-      "failed": "心动模式开启失败，请稍后重试"
-    },
     "fm": {
       "needLogin": "登录后才能使用猜你喜欢",
       "loading": "正在开启猜你喜欢…",
@@ -657,51 +644,6 @@
       "needLogin": "请先登录账号",
       "unsupported": "该来源暂不支持喜欢",
       "failed": "操作失败，请稍后重试"
-    }
-  },
-  "cloud": {
-    "title": "我的云盘",
-    "empty": "云盘里还没有歌曲",
-    "needLogin": "登录后才能查看云盘歌曲",
-    "removeAction": "从云盘删除",
-    "removeTitle": "删除云盘歌曲",
-    "removeConfirmOne": "确认从云盘删除「{title}」？此操作不可撤销",
-    "removeConfirm": "确认从云盘删除选中的 {count} 首歌？此操作不可撤销",
-    "match": {
-      "action": "歌曲信息纠错",
-      "title": "云盘歌曲信息纠错",
-      "sourceId": "原歌曲 ID",
-      "targetId": "匹配的 ID",
-      "targetIdPlaceholder": "请输入要匹配的歌曲 ID",
-      "verify": "验证",
-      "verified": "验证成功",
-      "confirm": "确认纠正",
-      "inputRequired": "请输入要匹配的歌曲 ID",
-      "invalidId": "请输入有效的数字歌曲 ID",
-      "notFound": "未找到该歌曲，请重试",
-      "verifySuccess": "验证成功",
-      "verifyFailed": "验证失败，请重试",
-      "needLogin": "请先登录 NCM 账号",
-      "sameId": "与原歌曲 ID 一致，无需纠正",
-      "needVerify": "歌曲未通过验证，请先点击验证",
-      "success": "歌曲信息纠正成功",
-      "failed": "纠正失败，请重试"
-    },
-    "upload": {
-      "button": "上传",
-      "title": "上传到云盘",
-      "selectFile": "选择文件",
-      "emptyHint": "点击「选择文件」添加要上传的歌曲",
-      "clearFinished": "清除已完成",
-      "instant": "秒传",
-      "done": "完成",
-      "reading": "读取中",
-      "retry": "重试",
-      "remove": "移除",
-      "capacityFull": "云盘空间不足",
-      "riskTip": "上传操作可能会导致账号被风控，请谨慎使用。上传完成后云端需要一段时间进行匹配，可稍后再刷新查看",
-      "error": "上传失败",
-      "errorWithCode": "上传失败（{code}）"
     }
   },
   "history": {
@@ -2461,11 +2403,6 @@
         "copyTitle": "复制电台名称",
         "copyId": "复制电台 ID",
         "copyUrl": "分享电台链接"
-      },
-      "cloud": {
-        "copyTitle": "复制云盘名称",
-        "copyId": "复制云盘 ID",
-        "copyUrl": "分享云盘链接"
       }
     }
   },

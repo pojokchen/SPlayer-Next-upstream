@@ -12,20 +12,6 @@ export const fetchDailySongs = async (): Promise<Track[]> => {
 };
 
 /**
- * 心动模式智能播放列表
- * @param seedId - 种子歌曲 id
- * @param playlistId - 歌单 id（「我喜欢的音乐」）
- * @returns 智能推荐的 Track 列表
- */
-export const fetchHeartModeList = async (seedId: string, playlistId: string): Promise<Track[]> => {
-  const body = await neteaseApi.playmode_intelligence<{ data?: { songInfo: NeteaseSong }[] }>({
-    id: seedId,
-    pid: playlistId,
-  });
-  return songsToTracks((body?.data ?? []).map((item) => item.songInfo));
-};
-
-/**
  * 获取一批私人 FM 推荐曲目
  * @param options - 可选的 FM 模式与场景选项
  * @returns 推荐的 Track 列表

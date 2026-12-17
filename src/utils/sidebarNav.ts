@@ -11,7 +11,6 @@ import IconMaterialSymbolsFavoriteOutline from "~icons/material-symbols/favorite
 import IconLucideStar from "~icons/lucide/star";
 import IconLucideHistory from "~icons/lucide/history";
 import IconLucideDownload from "~icons/lucide/download";
-import IconLucideCloud from "~icons/lucide/cloud";
 
 /** 侧边栏固定导航项元数据 */
 export interface SidebarNavEntry {
@@ -35,7 +34,6 @@ const SIDEBAR_NAV_ENTRIES: SidebarNavEntry[] = [
   { key: "/stats", labelKey: "stats.label", icon: IconLucideChartPie },
   { key: "/liked", labelKey: "nav.liked", icon: IconMaterialSymbolsFavoriteOutline },
   { key: "/favorites", labelKey: "nav.favorites", icon: IconLucideStar },
-  { key: "/cloud", labelKey: "nav.cloud", icon: IconLucideCloud },
   { key: "/download", labelKey: "nav.download", icon: IconLucideDownload, feature: "download" },
   { key: "/streaming", labelKey: "nav.streaming", icon: IconLucideLibrary, feature: "streaming" },
   { key: "/history", labelKey: "nav.history", icon: IconLucideHistory },

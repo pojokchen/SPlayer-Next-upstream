@@ -18,7 +18,7 @@ const settings = useSettingsStore();
 const fav = useFavorite();
 const { enqueue: enqueueDownload } = useDownload();
 const { t } = useI18n();
-const { isPlaying, isLoading, position, duration, repeatMode, shuffleMode, heartMode, fmMode } =
+const { isPlaying, isLoading, position, duration, repeatMode, shuffleMode, fmMode } =
   storeToRefs(status);
 const { immersive, onBarEnter, onBarLeave } = useFullPlayer();
 
@@ -131,17 +131,10 @@ const showComments = (): void => {
           type="cover"
           variant="ghost"
           circle
-          @click="
-            fmMode
-              ? player.dislikeFmTrack()
-              : heartMode
-                ? player.exitHeartMode()
-                : player.toggleShuffleMode()
-          "
+          @click="fmMode ? player.dislikeFmTrack() : player.toggleShuffleMode()"
         >
           <template #icon>
             <IconLucideHeartOff v-if="fmMode" />
-            <IconSpHeartMode v-else-if="heartMode" />
             <IconLucideShuffle v-else-if="shuffleMode === 'on'" />
             <IconSpPlayOrder v-else />
           </template>

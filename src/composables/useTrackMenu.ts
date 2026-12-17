@@ -22,7 +22,6 @@ import IconDownload from "~icons/lucide/download";
 import IconCopy from "~icons/lucide/copy";
 import IconTrash2 from "~icons/lucide/trash-2";
 import IconListMinus from "~icons/lucide/list-minus";
-import IconCloudOff from "~icons/lucide/cloud-off";
 import IconSearch from "~icons/lucide/search";
 import IconMessageCircle from "~icons/lucide/message-circle";
 import IconMoreHorizontal from "~icons/lucide/more-horizontal";
@@ -47,10 +46,6 @@ export interface TrackMenuOptions {
   onEditTags?: (track: Track) => void;
   /** 下载回调；quality 为空表示用设置中的默认音质 */
   onDownload?: (track: Track, quality?: QualityLevel) => void;
-  /** 从云盘删除回调 */
-  onRemoveFromCloud?: (track: Track) => void;
-  /** 云盘歌曲纠错回调 */
-  onCloudMatch?: (track: Track) => void;
 }
 
 /**
@@ -70,7 +65,6 @@ export const useTrackMenu = (
   const download = useDownloadStore();
   const { copy } = useCopyText();
   const isPlaylist = options.collectionType === "playlist";
-  const isCloudView = options.collectionType === "cloud";
   const showPlay = !options.hidePlayActions;
   const canRemove = options.canRemove !== false;
   // 菜单项
@@ -78,7 +72,6 @@ export const useTrackMenu = (
     const source = track.value?.source;
     const isLocal = source === "local";
     const isCue = !!track.value?.cuePath;
-    const showCloudRemove = isCloudView && track.value?.cloud === true;
     const canAddToPlaylist = source === "local" || source === "netease";
     const isOnline = !!getTrackShareUrl(track.value);
     const base: DropdownMenuItem[] = [
@@ -147,20 +140,6 @@ export const useTrackMenu = (
         icon: markRaw(IconTrash2),
         separator: !(isPlaylist && canRemove),
         show: isLocal && !isCue,
-      },
-      {
-        key: "cloudMatch",
-        label: t("cloud.match.action"),
-        icon: markRaw(IconSquarePen),
-        separator: true,
-        show: showCloudRemove && !!options.onCloudMatch,
-      },
-      {
-        key: "removeFromCloud",
-        label: t("cloud.removeAction"),
-        icon: markRaw(IconCloudOff),
-        separator: !options.onCloudMatch,
-        show: showCloudRemove,
       },
       {
         key: "searchSame",
@@ -286,12 +265,6 @@ export const useTrackMenu = (
         break;
       case "editTags":
         options.onEditTags?.(current);
-        break;
-      case "removeFromCloud":
-        options.onRemoveFromCloud?.(current);
-        break;
-      case "cloudMatch":
-        options.onCloudMatch?.(current);
         break;
       case "searchSame":
         router.push({

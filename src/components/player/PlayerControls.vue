@@ -13,7 +13,7 @@ withDefaults(
 
 const status = useStatusStore();
 const media = useMediaStore();
-const { isPlaying, isLoading, repeatMode, shuffleMode, heartMode, fmMode } = storeToRefs(status);
+const { isPlaying, isLoading, repeatMode, shuffleMode, fmMode } = storeToRefs(status);
 
 const hasTrack = computed(() => !!media.track);
 </script>
@@ -27,17 +27,10 @@ const hasTrack = computed(() => !!media.track);
       circle
       ripple
       :size="compact ? 32 : 38"
-      @click="
-        fmMode
-          ? player.dislikeFmTrack()
-          : heartMode
-            ? player.exitHeartMode()
-            : player.toggleShuffleMode()
-      "
+      @click="fmMode ? player.dislikeFmTrack() : player.toggleShuffleMode()"
     >
       <template #icon>
         <IconLucideHeartOff v-if="fmMode" />
-        <IconSpHeartMode v-else-if="heartMode" />
         <IconLucideShuffle v-else-if="shuffleMode === 'on'" />
         <IconSpPlayOrder v-else />
       </template>

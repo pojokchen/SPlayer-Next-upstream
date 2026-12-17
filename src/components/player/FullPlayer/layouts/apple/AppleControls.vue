@@ -25,7 +25,7 @@ const status = useStatusStore();
 const media = useMediaStore();
 const settings = useSettingsStore();
 const fav = useFavorite();
-const { isPlaying, isLoading, position, duration, repeatMode, shuffleMode, heartMode, fmMode } =
+const { isPlaying, isLoading, position, duration, repeatMode, shuffleMode, fmMode } =
   storeToRefs(status);
 const { timeDisplay, toggleTimeFormat } = useTimeFormat();
 const { snapToNearestLyric } = useProgressLyric();
@@ -212,16 +212,9 @@ const { items: menuItems, handleSelect: onMenuSelect } = useTrackMenu(toRef(medi
         circle
         size="auto"
         class="w-[18%] aspect-square"
-        @click="
-          fmMode
-            ? player.dislikeFmTrack()
-            : heartMode
-              ? player.exitHeartMode()
-              : player.toggleShuffleMode()
-        "
+        @click="fmMode ? player.dislikeFmTrack() : player.toggleShuffleMode()"
       >
         <IconLucideHeartOff v-if="fmMode" class="size-[clamp(18px,2.4vh,30px)]" />
-        <IconSpHeartMode v-else-if="heartMode" class="size-[clamp(18px,2.4vh,30px)]" />
         <IconSpAmShuffleActive
           v-else-if="shuffleMode === 'on'"
           class="size-[clamp(26px,4vh,48px)]"
