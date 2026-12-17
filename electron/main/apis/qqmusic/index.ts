@@ -39,6 +39,7 @@ const NON_CACHEABLE: ReadonlySet<string> = new Set([
   "playlist_write",
   "fav_playlist_write",
   "daily_songs",
+  "guess_like",
 ]);
 
 const hashParams = (params: unknown): string =>

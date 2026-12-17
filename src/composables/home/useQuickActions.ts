@@ -43,7 +43,7 @@ export const useQuickActions = () => {
   /** 进入心动模式 */
   const playHeartMode = useThrottleFn(() => enterHeartMode(), 800);
 
-  /** 进入私人 FM */
+  /** 进入猜你喜欢 */
   const playFm = useThrottleFn(() => enterFmMode(), 800);
 
   /** 快捷入口列表 */

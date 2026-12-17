@@ -440,7 +440,7 @@ describe("单曲失败自动跳曲", () => {
     expect(mocks.status.state).toBe("stopped");
   });
 
-  it.each([0, 1])("私人 FM 失败不受普通队列长度 %s 限制", async (length) => {
+  it.each([0, 1])("猜你喜欢失败不受普通队列长度 %s 限制", async (length) => {
     mocks.queue.value = mocks.tracks.slice(0, length);
     mocks.fmStart.mockResolvedValue(mocks.tracks[0]);
     mocks.fmNext.mockResolvedValue(mocks.tracks[1]);
@@ -453,7 +453,7 @@ describe("单曲失败自动跳曲", () => {
     expect(mocks.status.state).toBe("playing");
   });
 
-  it("私人 FM 连续五首失败后停止", async () => {
+  it("猜你喜欢连续五首失败后停止", async () => {
     mocks.queue.value = [];
     mocks.fmStart.mockResolvedValue(mocks.tracks[0]);
     mocks.fmNext.mockResolvedValue(mocks.tracks[1]);

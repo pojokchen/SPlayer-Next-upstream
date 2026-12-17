@@ -18,3 +18,14 @@ export const fetchQQMusicDailySongs = async (): Promise<Track[] | null> => {
   if (body.code !== 200) throw new Error(`QM 每日 30 首请求失败: ${body.code}`);
   return qqSongsToTracks(body.songs);
 };
+
+/**
+ * 读取 QM 猜你喜欢
+ * @returns 歌曲列表；未登录返回 null，没有推荐返回空数组
+ */
+export const fetchQQMusicGuessLike = async (): Promise<Track[] | null> => {
+  const body = await qqmusic.guess_like<DailySongsResponse>({ timestamp: Date.now() });
+  if (body.code === 301) return null;
+  if (body.code !== 200) throw new Error(`QM 猜你喜欢请求失败: ${body.code}`);
+  return qqSongsToTracks(body.songs);
+};

@@ -11,7 +11,6 @@ import type {
 import { AUTOMIX_LOOKAHEAD_MS, TRANSITION_LOOKAHEAD_MS } from "@shared/constants/playback";
 import type { PlaybackTransitionMode } from "@shared/types/automix";
 import type { TagEditRequest, TagWriteOutcome } from "@shared/types/tagEditor";
-import type { PersonalFmOptions } from "@shared/types/platform/netease";
 import { handleEvent } from "./events";
 import { useMediaStore } from "@/stores/media";
 import { useSettingsStore } from "@/stores/settings";
@@ -1033,28 +1032,26 @@ export const exitHeartMode = (): void => {
 };
 
 /**
- * 启动私人 FM 播放
- * @param options - 可选的 FM 模式与场景选项
+ * 启动猜你喜欢播放
  * @returns 是否成功进入并开始播放
  */
-export const playPersonalFm = async (options?: PersonalFmOptions): Promise<boolean> => {
+export const playPersonalFm = async (): Promise<boolean> => {
   const status = useStatusStore();
-  const track = await fm.start(options);
+  const track = await fm.start();
   if (!track) return false;
   status.fmMode = true;
-  // 心动 / FM 互斥
+  // 心动 / 猜你喜欢互斥
   status.heartMode = false;
   await loadTrack(track);
   return true;
 };
 
 /**
- * 标记当前私人 FM 曲目为不喜欢并切到下一首
+ * 切掉当前猜你喜欢曲目
  */
 export const dislikeFmTrack = async (): Promise<void> => {
   if (!useStatusStore().fmMode) return;
-  const playedSec = Math.max(0, Math.round(playback.getCurrentTime() / 1000));
-  const next = await fm.dislikeCurrent(playedSec);
+  const next = await fm.dislikeCurrent();
   if (next) await loadTrack(next);
 };
 
@@ -1064,7 +1061,7 @@ export const dislikeFmTrack = async (): Promise<void> => {
  */
 export const nextTrack = async (autoPlay = true): Promise<void> => {
   const status = useStatusStore();
-  // 私人 FM
+  // 猜你喜欢
   if (status.fmMode) {
     const next = await fm.next();
     if (next) await loadTrack(next, undefined, autoPlay);
@@ -1271,7 +1268,7 @@ const onQueueEnded = async (): Promise<void> => {
 
 /**
  * 同步播放模式到主进程，特殊模式下回推实际生效的模式
- * 私人 FM 持续播放且不随机，心动模式不随机
+ * 猜你喜欢持续播放且不随机，心动模式不随机
  */
 const syncPlayMode = (): void => {
   const status = useStatusStore();
@@ -1288,7 +1285,7 @@ const syncPlayMode = (): void => {
  */
 export const setRepeatMode = (mode: RepeatMode): void => {
   const status = useStatusStore();
-  // 私人 FM 无循环，忽略切换并回推真实模式纠正系统媒体控件
+  // 猜你喜欢无循环，忽略切换并回推真实模式纠正系统媒体控件
   if (status.fmMode) {
     syncPlayMode();
     return;
@@ -1321,7 +1318,7 @@ export const toggleShuffleMode = (): void => {
  */
 export const setShuffleMode = (mode: ShuffleMode): void => {
   const status = useStatusStore();
-  // 心动 / 私人 FM 禁止随机、模式无变化时不必洗牌，但都要回推真实模式纠正系统媒体控件
+  // 心动 / 猜你喜欢禁止随机、模式无变化时不必洗牌，但都要回推真实模式纠正系统媒体控件
   if (status.heartMode || status.fmMode || status.shuffleMode === mode) {
     syncPlayMode();
     return;
@@ -1551,7 +1548,7 @@ export const initPlayer = async (): Promise<void> => {
     (index) => window.api.player.syncQueueIndex(index),
     { immediate: true },
   );
-  // 进入或退出心动 / 私人 FM 时生效的随机、循环模式随之变化
+  // 进入或退出心动 / 猜你喜欢时生效的随机、循环模式随之变化
   stopPlayModeSync = watch([() => status.heartMode, () => status.fmMode], () => syncPlayMode());
   // 独立来源曲目恢复前等待所属插件，其余插件继续在后台启动。
   await usePluginsStore().load(

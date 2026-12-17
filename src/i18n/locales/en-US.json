@@ -324,7 +324,7 @@
         "desc": "Smart play by your taste"
       },
       "fm": {
-        "title": "Personal FM",
+        "title": "Guess you like",
         "desc": "Endless recommendations"
       }
     },
@@ -492,14 +492,11 @@
       "failed": "Failed to start Heart Mode, please try again later"
     },
     "fm": {
-      "needLogin": "Sign in to use Personal FM",
-      "loading": "Starting Personal FM…",
-      "entered": "Personal FM started",
-      "already": "Already in Personal FM",
-      "failed": "Failed to start Personal FM, please try again later",
-      "modeSettings": "Personal FM Mode",
-      "modeTooltip": "FM Mode & Scene",
-      "modeSettingsTip": "Select preferred recommendation mode and scene"
+      "needLogin": "Sign in to use Guess You Like",
+      "loading": "Starting Guess You Like…",
+      "entered": "Guess You Like started",
+      "already": "Already in Guess You Like",
+      "failed": "Failed to start Guess You Like, please try again later"
     },
     "lyricOffset": {
       "title": "Lyric Offset",
