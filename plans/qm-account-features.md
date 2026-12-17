@@ -13,7 +13,7 @@
 - [x] 红心写入
 - [x] 自建歌单与收藏歌单
 - [x] 收藏专辑与关注歌手（只读）
-- [ ] 每日 30 首
+- [x] 每日 30 首
 - [ ] 私人 FM 改成猜你喜欢
 - [ ] 移除云盘和心动模式
 
@@ -66,10 +66,12 @@
 
 ## 5. 每日 30 首
 
-- [ ] 新增模块，读 `music.recommend.RecommendFeed` / `get_recommend_feed`
-- [ ] 只收 `subtype: 510` 且日期是上海当天的条目，再按返回歌单走 `CgiGetDiss`
-- [ ] `Daily.vue` 和 `useDailyRecommend` 改读这份数据，门禁改成 QM 登录态
-- [ ] 空结果按未登录或无推荐处理，不回退 NCM
+- [x] 新增模块，读 `music.recommend.RecommendFeed` / `get_recommend_feed`
+- [x] 只收 `subtype: 510` 且日期是上海当天的条目，再按返回歌单走 `CgiGetDiss`
+- [x] `Daily.vue` 和 `useDailyRecommend` 改读这份数据，门禁改成 QM 登录态
+- [x] 空结果按未登录或无推荐处理，不回退 NCM
+
+推荐流只收唯一一张 `subtype: 510`，卡片时间必须是上海当天。歌单用数字 ID 走 `CgiGetDiss`，最多 30 首。没有卡片、卡片不唯一、或不是当天，都返回空列表，不回退猜你喜欢。日推页和首页 hero 认 QM 登录，列表来源是 `qqmusic`。缓存按 QM 用户分键。
 
 ## 6. 私人 FM 改成猜你喜欢
 

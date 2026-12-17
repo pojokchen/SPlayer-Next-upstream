@@ -1,8 +1,7 @@
 import localforage from "localforage";
 import type { Track } from "@shared/types/player";
 import type { Platform, PlatformProfile } from "@shared/types/platform";
-import { fetchDailySongs } from "@/apis/recommend/netease";
-import { useUserStore } from "@/stores/user";
+import { fetchQQMusicDailySongs } from "@/apis/recommend/qqmusic";
 
 const MAX_SEARCH_HISTORY = 20;
 /** 每日推荐归档保留天数 */
@@ -54,12 +53,11 @@ export const useDataStore = defineStore(
       searchHistory.value = [];
     };
 
-    const user = useUserStore();
-
-    /** 每日推荐归档 */
+    /** 辅助平台登录资料 */
+    const platformProfiles = ref<Partial<Record<Platform, PlatformProfile>>>({});
     let dailyArchive: DailyRecommendEntry[] = [];
-    /** 当前内存归档归属的 userId */
-    let dailyArchiveUserId: number | null = null;
+    /** 当前内存归档归属的 QM 用户 */
+    let dailyArchiveUserId: string | null = null;
     /** 今日每日推荐曲目 */
     const dailyRecommend = shallowRef<Track[]>([]);
     /** 历史每日推荐（不含今日，最新在前） */
@@ -77,13 +75,13 @@ export const useDataStore = defineStore(
 
     /**
      * 取每日推荐曲目：当天已有直接返回，否则按 IndexedDB → 网络 顺序获取
-     * 缓存按 userId 分键（`daily-recommend-archive:${uid}`）
+     * 缓存按 QM 用户分键（`daily-recommend-archive:qqmusic:${userId}`）
      * 新一天的数据会把旧数据沉淀进历史归档（IndexedDB 持久化，保留近 14 天）
      * 逻辑日以 6:00 为界，失败返回空数组。各处可直接调用，已就绪时即时返回
      * @param force - 强制重新拉取并覆盖当天归档
      */
     const ensureDailyRecommend = async (force = false): Promise<Track[]> => {
-      const uid = user.profile?.userId ?? null;
+      const uid = platformProfiles.value.qqmusic?.userId ?? null;
       if (uid == null) return [];
       // 用户切换 → 丢弃旧用户的内存归档，避免串数据
       if (dailyArchiveUserId !== uid) {
@@ -92,7 +90,7 @@ export const useDataStore = defineStore(
         dailyRecommend.value = [];
         dailyHistory.value = [];
       }
-      const cacheKey = `daily-recommend-archive:${uid}`;
+      const cacheKey = `daily-recommend-archive:qqmusic:${uid}`;
       const head = dailyArchive[0];
       if (!force && head?.date === todayKey() && head.tracks.length > 0) {
         return dailyRecommend.value;
@@ -111,7 +109,7 @@ export const useDataStore = defineStore(
           if (!force && cachedHead?.date === todayKey() && cachedHead.tracks.length > 0) {
             return dailyRecommend.value;
           }
-          const tracks = await fetchDailySongs();
+          const tracks = (await fetchQQMusicDailySongs()) ?? [];
           if (tracks.length > 0) {
             // 当天已在归档则覆盖，否则前插为新的一天
             const rest =
@@ -130,9 +128,6 @@ export const useDataStore = defineStore(
       })();
       return dailyRecommendLoading;
     };
-
-    /** 辅助平台登录资料 */
-    const platformProfiles = ref<Partial<Record<Platform, PlatformProfile>>>({});
 
     /**
      * 获取指定平台的登录资料
