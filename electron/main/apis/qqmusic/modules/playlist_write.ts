@@ -1,7 +1,7 @@
 /**
  * QM 自建歌单写入
  *
- * 创建和删除走签名通道；201–206 是系统目录，不能删除
+ * 创建、删除、加歌和移出歌曲走签名通道；201–206 是系统目录，不能删除、加歌或移出
  */
 
 import { qmSignedRequest } from "../core/request";
@@ -34,8 +34,8 @@ const numericId = (value: unknown): number | null => {
 };
 
 /**
- * 创建、删除自建歌单，或向普通歌单加入歌曲
- * @param params - create 用 name；delete 和 add 用 dirid；add 另用数字 songIds
+ * 创建、删除自建歌单，或向普通歌单加入、移出歌曲
+ * @param params - create 用 name；delete、add、remove 用 dirid；add 和 remove 另用数字 songIds
  * @returns 写入结果；系统目录和参数无效时不发请求
  */
 const playlistWrite: QMModule = async (params) => {
@@ -65,7 +65,7 @@ const playlistWrite: QMModule = async (params) => {
     return { code: 200, dirid };
   }
 
-  if (params.action === "add") {
+  if (params.action === "add" || params.action === "remove") {
     const dirid = Number(params.dirid);
     const songIds = Array.isArray(params.songIds)
       ? params.songIds.map(numericId).filter((id): id is number => id !== null)
@@ -73,10 +73,15 @@ const playlistWrite: QMModule = async (params) => {
     if (!Number.isInteger(dirid) || dirid <= 0 || isSystemDir(dirid) || songIds.length === 0) {
       return { code: 400, count: 0 };
     }
-    await qmSignedRequest("music.musicasset.PlaylistDetailWrite", "AddSonglist", {
-      dirId: dirid,
-      v_songInfo: songIds.map((songId) => ({ songId, songType: 1 })),
-    });
+    await qmSignedRequest(
+      "music.musicasset.PlaylistDetailWrite",
+      params.action === "add" ? "AddSonglist" : "DelSonglist",
+      {
+        dirId: dirid,
+        tid: 0,
+        v_songInfo: songIds.map((songId) => ({ songId, songType: 1 })),
+      },
+    );
     return { code: 200, count: songIds.length };
   }
 

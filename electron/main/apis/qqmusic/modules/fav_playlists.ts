@@ -1,7 +1,7 @@
 /**
  * QM 收藏歌单
  *
- * 读取和写入都认数字歌单 ID，不认自建歌单的目录 ID
+ * 按 offset 读完所有页；读取认数字歌单 ID，不认自建歌单的目录 ID
  */
 
 import type { Playlist } from "@shared/types/player";
@@ -30,6 +30,8 @@ interface FavListData {
 }
 
 const PAGE_SIZE = 100;
+/** 防止 hasmore 一直为 1 时无限翻页 */
+const MAX_PAGES = 50;
 
 /**
  * 把收藏歌单收成共享歌单
@@ -50,23 +52,33 @@ const toPlaylist = (item: FavPlaylistItem): (Playlist & { dirid: number }) | nul
 };
 
 /**
- * 读取当前账号收藏的歌单
+ * 读取当前账号收藏的歌单，按页拼到没有下一页
  * @returns 歌单列表；没有加密 UIN 时返回未登录
  */
 const favPlaylists: QMModule = async () => {
   const euin = getQQMusicCookies().euin || "";
   if (!euin) return { code: 301, playlists: [], hasMore: false };
 
-  const data = await qmRequest<FavListData>(
-    "music.musicasset.PlaylistFavRead",
-    "CgiGetPlaylistFavInfo",
-    { uin: euin, offset: 0, size: PAGE_SIZE },
-    { auth: true },
-  );
-  const playlists = (data.v_list ?? [])
-    .map(toPlaylist)
-    .filter((item): item is Playlist & { dirid: number } => item !== null);
-  return { code: 200, playlists, hasMore: data.hasmore === 1 };
+  const playlists: (Playlist & { dirid: number })[] = [];
+  let offset = 0;
+  let hasMore = false;
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const data = await qmRequest<FavListData>(
+      "music.musicasset.PlaylistFavRead",
+      "CgiGetPlaylistFavInfo",
+      { uin: euin, offset, size: PAGE_SIZE },
+      { auth: true },
+    );
+    playlists.push(
+      ...(data.v_list ?? [])
+        .map(toPlaylist)
+        .filter((item): item is Playlist & { dirid: number } => item !== null),
+    );
+    hasMore = data.hasmore === 1;
+    if (!hasMore) break;
+    offset += PAGE_SIZE;
+  }
+  return { code: 200, playlists, hasMore };
 };
 
 export default favPlaylists;

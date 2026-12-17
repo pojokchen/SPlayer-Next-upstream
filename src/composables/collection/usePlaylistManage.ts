@@ -40,7 +40,7 @@ export const usePlaylistManage = (
     return isCreated && !isLiked;
   });
 
-  /** QM 只能删除自建歌单，没有改名接口 */
+  /** QM 只能删除自建歌单，没有改名接口；移出歌曲同样只对自建且非系统目录开放 */
   const canDelete = computed(() => {
     const current = collection.value;
     if (current?.source === "qqmusic" && current.type === "playlist") {
@@ -49,6 +49,14 @@ export const usePlaylistManage = (
       return Boolean(mine && mine.dirid > 206);
     }
     return canManage.value;
+  });
+
+  /** QM 自建歌单的目录 ID；不能移出时返回 0 */
+  const removableDirid = computed(() => {
+    if (!canDelete.value) return 0;
+    const current = collection.value;
+    if (current?.source !== "qqmusic") return 0;
+    return qqPlaylists.created.value.find((item) => item.id === current.id)?.dirid ?? 0;
   });
 
   /** 编辑弹窗 */
@@ -106,6 +114,11 @@ export const usePlaylistManage = (
       if (current.source === "local") {
         await playlistStore.remove(current.id);
       } else if (current.source === "qqmusic") {
+        if (!qqPlaylists.ready.value) {
+          toast.error(t("liked.toast.failed"));
+          deleteOpen.value = false;
+          return;
+        }
         const mine = qqPlaylists.created.value.find((item) => item.id === current.id);
         if (!mine || mine.dirid <= 206) {
           toast.error(t("liked.toast.failed"));
@@ -129,6 +142,7 @@ export const usePlaylistManage = (
   return {
     canManage,
     canDelete,
+    removableDirid,
     editOpen,
     editTitle,
     editDescription,

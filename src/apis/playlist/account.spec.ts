@@ -40,6 +40,15 @@ describe("QM 账号歌单", () => {
     });
   });
 
+  it("移出歌曲走删除动作", async () => {
+    write.mockResolvedValue({ code: 200, count: 1 });
+    const { removeQQMusicPlaylistSongs } = await import("./account");
+    await expect(removeQQMusicPlaylistSongs(301, ["42"])).resolves.toBe(1);
+    expect(write).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "remove", dirid: 301, songIds: ["42"] }),
+    );
+  });
+
   it("收藏歌单读取失败时抛错", async () => {
     fav.mockResolvedValue({ code: 500, playlists: [] });
     await expect(fetchQQMusicFavPlaylists()).rejects.toThrow("500");

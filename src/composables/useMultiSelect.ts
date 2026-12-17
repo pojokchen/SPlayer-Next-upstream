@@ -6,6 +6,7 @@ import { useLibraryStore } from "@/stores/library";
 import { useUserStore } from "@/stores/user";
 import { toast } from "@/composables/useToast";
 import { useDownload } from "@/composables/useDownload";
+import { removeQQMusicPlaylistSongs } from "@/apis/playlist/account";
 import * as player from "@/core/player";
 
 export interface MultiSelectOptions {
@@ -17,6 +18,8 @@ export interface MultiSelectOptions {
   collectionId: Ref<string | undefined>;
   /** 是否有权从集合移除曲目 */
   canRemove?: Ref<boolean>;
+  /** QM 自建歌单目录 ID；有值时移出走 QM，不走 NCM */
+  removableDirid?: Ref<number>;
   /** 播放来源上下文 */
   playbackContext?: Ref<PlaybackContext | undefined>;
   /**
@@ -129,6 +132,12 @@ export const useMultiSelect = (items: Ref<Track[]>, options: MultiSelectOptions)
       } else if (options.collectionId.value) {
         if (options.source.value === "local") {
           await playlistStore.removeTracks(options.collectionId.value, ids);
+        } else if (options.removableDirid?.value) {
+          const songIds = tracks
+            .map((track) => track.extId ?? (/^\d+$/.test(track.id) ? track.id : ""))
+            .filter((id) => id);
+          if (songIds.length === 0) throw new Error(t("liked.toast.failed"));
+          await removeQQMusicPlaylistSongs(options.removableDirid.value, songIds);
         } else if (options.source.value === "netease") {
           await userStore.removeTracksFromPlaylist(options.collectionId.value, ids);
         }

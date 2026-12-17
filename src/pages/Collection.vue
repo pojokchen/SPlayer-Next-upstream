@@ -461,7 +461,8 @@ onBeforeUnmount(() => {
           :collection-type="type"
           :collection-id="id"
           :playback-context="playbackContext"
-          :can-remove="manage.canManage.value"
+          :can-remove="manage.canDelete.value"
+          :removable-dirid="manage.removableDirid.value"
           :sort-key="sortKey"
           enable-sort
           @scroll="handleListScroll"

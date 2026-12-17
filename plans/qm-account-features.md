@@ -48,13 +48,13 @@
 - [x] 自建歌单读 `music.musicasset.PlaylistBaseRead` / `GetPlaylistByUin`
 - [x] 自建歌单写 `PlaylistBaseWrite` 的 Add / Del。参考实现没有 Edit，改名不做
 - [x] 创建和删除拒绝 `dirid` 201–206，系统目录不能当普通歌单处理
-- [x] 收藏歌单读 `PlaylistFavRead` / `CgiGetPlaylistFavInfo`，只取第一页 100 条
+- [x] 收藏歌单读 `PlaylistFavRead` / `CgiGetPlaylistFavInfo`，按页读完，每页 100 条
 - [x] 收藏歌单写 `PlaylistFavWrite` 的 `FavPlaylist` / `CancelFavPlaylist`
 - [x] `SideBar.vue` 在线「我的歌单」和「收藏的歌单」改读 QM
 - [x] 新建、加入歌单的在线分支改走 QM：`usePlaylistPicker`、`PlaylistCreateDialog`、`PlaylistPickerDialog`
 - [x] 侧边栏收藏计数不恢复。`NavUser.vue` 已无计数位，不再跳 NCM 收藏页
 
-详情页删除只对自建且 `dirid > 206` 开放，编辑菜单仍关闭。自建歌单不显示收藏按钮；他人歌单显示，已收藏时可取消。列表至少刷新过一次才判断，避免深链时空列表把自建歌单当成可收藏。`dirid` 留在归一后的歌单上，给删除和加歌用，页面不读 QM 原始字段。创建由服务端分配目录，不在创建时拒绝 201–206；删除和加歌会拒绝。
+详情页删除只对自建且 `dirid > 206` 开放，编辑菜单仍关闭。移出歌曲同样只对这类自建歌单开放，走 `DelSonglist`，系统目录不发请求。自建歌单不显示收藏按钮；他人歌单显示，已收藏时可取消。列表至少刷新过一次才判断，避免深链时空列表把自建歌单当成可收藏。`dirid` 留在归一后的歌单上，给删除、加歌和移出用，页面不读 QM 原始字段。创建由服务端分配目录，不在创建时拒绝 201–206；删除、加歌和移出会拒绝。收藏歌单按 `offset` 每页 100 条读完，最多 50 页。
 
 ## 4. 收藏专辑与关注歌手（只读）
 

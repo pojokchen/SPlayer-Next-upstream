@@ -48,6 +48,7 @@ describe("QM 自建歌单写入", () => {
     );
     expect(request).toHaveBeenCalledWith("music.musicasset.PlaylistDetailWrite", "AddSonglist", {
       dirId: 301,
+      tid: 0,
       v_songInfo: [
         { songId: 42, songType: 1 },
         { songId: 7, songType: 1 },
@@ -57,6 +58,30 @@ describe("QM 自建歌单写入", () => {
 
   it("加入系统目录时不发请求", async () => {
     await expect(playlistWrite({ action: "add", dirid: 201, songIds: [42] })).resolves.toEqual({
+      code: 400,
+      count: 0,
+    });
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("按目录 ID 和数字歌曲 ID 移出歌曲", async () => {
+    request.mockResolvedValueOnce({ retCode: 0 });
+
+    await expect(
+      playlistWrite({ action: "remove", dirid: 301, songIds: ["42", 7] }),
+    ).resolves.toEqual({ code: 200, count: 2 });
+    expect(request).toHaveBeenCalledWith("music.musicasset.PlaylistDetailWrite", "DelSonglist", {
+      dirId: 301,
+      tid: 0,
+      v_songInfo: [
+        { songId: 42, songType: 1 },
+        { songId: 7, songType: 1 },
+      ],
+    });
+  });
+
+  it("从系统目录移出歌曲时不发请求", async () => {
+    await expect(playlistWrite({ action: "remove", dirid: 201, songIds: [42] })).resolves.toEqual({
       code: 400,
       count: 0,
     });

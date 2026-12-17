@@ -47,6 +47,8 @@ const props = withDefaults(
     playbackContext?: PlaybackContext;
     /** 是否有权从集合移除曲目 */
     canRemove?: boolean;
+    /** QM 自建歌单目录 ID；有值时移出走 QM */
+    removableDirid?: number;
     /** 是否还能继续触底加载 */
     hasMore?: boolean;
     /** 触底加载中 */
@@ -65,6 +67,7 @@ const props = withDefaults(
     collectionId: undefined,
     playbackContext: undefined,
     canRemove: true,
+    removableDirid: 0,
     hasMore: false,
     loadingMore: false,
   },
@@ -317,6 +320,7 @@ const batch = useMultiSelect(sortedItems, {
   collectionType: computed(() => props.collectionType),
   collectionId: computed(() => props.collectionId),
   canRemove: computed(() => props.canRemove),
+  removableDirid: computed(() => props.removableDirid),
   playbackContext: computed(() => props.playbackContext),
   onChanged: (removedIds) => emit("change", removedIds),
 });
