@@ -2,7 +2,10 @@
 defineOptions({ name: "Favorites" });
 
 import type { CoverItem } from "@/types/artist";
-import { useUserStore } from "@/stores/user";
+import type { Album, Artist } from "@shared/types/player";
+import { useDataStore } from "@/stores/data";
+import { useQQMusicPlaylists } from "@/composables/useQQMusicPlaylists";
+import { fetchQQMusicFavAlbums, fetchQQMusicFollowSingers } from "@/apis/user/favorites";
 import {
   albumsToCoverItems,
   artistsToCoverItems,
@@ -17,7 +20,41 @@ import IconMaterialSymbolsFavoriteOutline from "~icons/material-symbols/favorite
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-const user = useUserStore();
+const data = useDataStore();
+const qqPlaylists = useQQMusicPlaylists();
+const qmLoggedIn = computed(() => data.getPlatformProfile("qqmusic") !== null);
+const qmAlbums = shallowRef<Album[]>([]);
+const qmArtists = shallowRef<Artist[]>([]);
+
+/**
+ * 拉取 QM 收藏专辑和关注歌手；未登录清空
+ */
+const loadQQMusicFavorites = async (): Promise<void> => {
+  if (!qmLoggedIn.value) {
+    qmAlbums.value = [];
+    qmArtists.value = [];
+    return;
+  }
+  try {
+    const [albums, artists] = await Promise.all([
+      fetchQQMusicFavAlbums(),
+      fetchQQMusicFollowSingers(),
+    ]);
+    qmAlbums.value = albums ?? [];
+    qmArtists.value = artists ?? [];
+  } catch (error) {
+    console.warn("[favorites] QM 收藏加载失败:", error);
+  }
+};
+
+watch(
+  qmLoggedIn,
+  () => {
+    void qqPlaylists.refresh();
+    void loadQQMusicFavorites();
+  },
+  { immediate: true },
+);
 
 type FavTab = "playlist" | "album" | "artist";
 
@@ -45,15 +82,15 @@ const tabs = computed(() => [
 ]);
 
 const playlistItems = computed<CoverItem[]>(() =>
-  user.subscribedPlaylists.map((pl) => ({
+  qqPlaylists.subscribed.value.map((pl) => ({
     ...playlistToCoverItem(pl),
     subtitle: pl.trackCount ? t("common.totalSongs", { count: pl.trackCount }) : "",
   })),
 );
 
-const albumItems = computed<CoverItem[]>(() => albumsToCoverItems(user.albums));
+const albumItems = computed<CoverItem[]>(() => albumsToCoverItems(qmAlbums.value));
 
-const artistItems = computed<CoverItem[]>(() => artistsToCoverItems(user.artists));
+const artistItems = computed<CoverItem[]>(() => artistsToCoverItems(qmArtists.value));
 
 const currentItems = computed<CoverItem[]>(() => {
   if (activeTab.value === "playlist") return playlistItems.value;
@@ -84,10 +121,10 @@ const countMeta = computed(() => {
 
 const handleClick = (item: CoverItem): void => {
   if (activeTab.value === "artist") {
-    router.push(`/artist/netease/${encodeURIComponent(item.id)}`);
-  } else {
-    router.push(`/collection/netease/${activeTab.value}/${encodeURIComponent(item.id)}`);
+    router.push(`/artist/qqmusic/${encodeURIComponent(item.id)}`);
+    return;
   }
+  router.push(`/collection/qqmusic/${activeTab.value}/${encodeURIComponent(item.id)}`);
 };
 </script>
 
@@ -101,7 +138,7 @@ const handleClick = (item: CoverItem): void => {
         </h1>
         <Transition name="fade" mode="out-in">
           <span
-            v-if="user.isLoggedIn"
+            v-if="qmLoggedIn"
             :key="activeTab"
             class="flex items-center gap-1.5 text-sm text-on-surface-variant/50 truncate"
           >
@@ -113,7 +150,7 @@ const handleClick = (item: CoverItem): void => {
       <STabs :model-value="activeTab" :tabs="tabs" @update:model-value="onTabSwitch" />
     </div>
     <!-- 未登录 -->
-    <div v-if="!user.isLoggedIn" class="flex-1 flex items-center justify-center">
+    <div v-if="!qmLoggedIn" class="flex-1 flex items-center justify-center">
       <div class="text-center text-on-surface-variant/60">
         <IconMaterialSymbolsFavoriteOutline class="size-12 mx-auto mb-3 opacity-30" />
         <div class="text-sm">{{ t("favorites.notLogin") }}</div>

@@ -12,7 +12,7 @@
 - [x] 我喜欢读取与红心状态
 - [x] 红心写入
 - [x] 自建歌单与收藏歌单
-- [ ] 收藏专辑与关注歌手（只读）
+- [x] 收藏专辑与关注歌手（只读）
 - [ ] 每日 30 首
 - [ ] 私人 FM 改成猜你喜欢
 - [ ] 移除云盘和心动模式
@@ -58,9 +58,11 @@
 
 ## 4. 收藏专辑与关注歌手（只读）
 
-- [ ] 收藏专辑读 `AlbumFavRead` / `CgiGetAlbumFavInfo`，接到 `Favorites.vue`
-- [ ] 关注歌手读 `music.concern.RelationList` / `GetFollowSingerList`，接到收藏页对应分区
-- [ ] 两个写入接口参数未核对，不接按钮，不接取消收藏
+- [x] 收藏专辑读 `AlbumFavRead` / `CgiGetAlbumFavInfo`，接到 `Favorites.vue`
+- [x] 关注歌手读 `music.concern.RelationList` / `GetFollowSingerList`，接到收藏页对应分区
+- [x] 两个写入接口参数未核对，不接按钮，不接取消收藏
+
+收藏页三个分区都认 QM 登录。歌单读已有的收藏歌单，专辑和关注歌手按页读完，每页 100 条，最多 50 页。专辑用 MID 打开详情，歌手用 MID 打开歌手页，歌单用数字 ID 打开详情。没有 MID 的专辑和歌手丢掉。不接收藏和取消按钮。
 
 ## 5. 每日 30 首
 

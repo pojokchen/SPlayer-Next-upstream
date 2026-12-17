@@ -23,6 +23,8 @@ import created_playlists from "./created_playlists";
 import playlist_write from "./playlist_write";
 import fav_playlists from "./fav_playlists";
 import fav_playlist_write from "./fav_playlist_write";
+import fav_albums from "./fav_albums";
+import follow_singers from "./follow_singers";
 
 export const modules: Record<string, QMModule> = {
   leaderboard,
@@ -45,4 +47,6 @@ export const modules: Record<string, QMModule> = {
   playlist_write,
   fav_playlists,
   fav_playlist_write,
+  fav_albums,
+  follow_singers,
 };
