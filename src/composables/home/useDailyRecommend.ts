@@ -1,5 +1,5 @@
 import type { Track } from "@shared/types/player";
-import { useUserStore } from "@/stores/user";
+import { fetchQQMusicLikedSongs } from "@/apis/user/qqmusic";
 import { useDataStore } from "@/stores/data";
 import { toast } from "@/composables/useToast";
 import * as player from "@/core/player";
@@ -50,7 +50,6 @@ const toSource = (kind: HeroKind, tracks: Track[]): HeroSource | null =>
  */
 export const useDailyRecommend = () => {
   const { t } = useI18n();
-  const user = useUserStore();
   const data = useDataStore();
 
   const slide = shallowRef<HeroSource | null>(null);
@@ -84,7 +83,7 @@ export const useDailyRecommend = () => {
   const tryBuild = async (kind: HeroKind): Promise<HeroSource | null> => {
     try {
       if (kind === "daily") return toSource("daily", await data.ensureDailyRecommend());
-      if (kind === "liked") return toSource("liked", [...user.likedPlaylistTracks]);
+      if (kind === "liked") return toSource("liked", (await fetchQQMusicLikedSongs()) ?? []);
       const res = await window.api.library.getRandomTracks(LOCAL_RANDOM_LIMIT);
       return toSource("local", res.success ? (res.data ?? []) : []);
     } catch (error) {
@@ -97,8 +96,7 @@ export const useDailyRecommend = () => {
   const load = async (): Promise<void> => {
     loading.value = true;
     const kinds: HeroKind[] = ["local"];
-    if (data.getPlatformProfile("qqmusic")) kinds.push("daily");
-    if (user.likedPlaylistTracks.length > 0) kinds.push("liked");
+    if (data.getPlatformProfile("qqmusic")) kinds.push("daily", "liked");
     const start = randomIndex(kinds.length);
     for (let offset = 0; offset < kinds.length; offset++) {
       const built = await tryBuild(kinds[(start + offset) % kinds.length]);
