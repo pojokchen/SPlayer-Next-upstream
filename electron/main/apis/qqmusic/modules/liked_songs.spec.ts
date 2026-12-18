@@ -3,77 +3,72 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../core/request", () => ({
   qmRequest: vi.fn(),
   getQQMusicCookies: vi.fn(() => ({})),
+  getQQMusicUin: vi.fn(() => "0"),
 }));
 
-import { getQQMusicCookies, qmRequest } from "../core/request";
+vi.mock("./song_list", () => ({ default: vi.fn() }));
+
+import { getQQMusicCookies, getQQMusicUin, qmRequest } from "../core/request";
 import likedSongs from "./liked_songs";
+import songList from "./song_list";
 
 const request = vi.mocked(qmRequest);
 const cookies = vi.mocked(getQQMusicCookies);
+const uin = vi.mocked(getQQMusicUin);
+const detail = vi.mocked(songList);
 
 describe("QM 我喜欢", () => {
   beforeEach(() => {
     request.mockReset();
     cookies.mockReset().mockReturnValue({});
+    uin.mockReset().mockReturnValue("0");
+    detail.mockReset();
   });
 
-  it("读取系统目录 201，优先用调用方传入的加密 UIN", async () => {
-    request.mockResolvedValueOnce({
-      total_song_num: 2,
-      hasmore: 0,
-      songlist: [
-        {
-          id: 42,
-          mid: "mid42",
-          name: "晴天",
-          interval: 269,
-          singer: [{ mid: "singer", name: "周杰伦" }],
-          album: { mid: "album", name: "叶惠美" },
-        },
-      ],
-    });
-
-    await expect(likedSongs({ euin: "encrypted-uin" })).resolves.toEqual({
-      code: 200,
-      total: 2,
-      hasMore: false,
-      songs: [
-        expect.objectContaining({
-          id: "42",
-          mid: "mid42",
-          name: "晴天",
-          duration: 269000,
-          album: "叶惠美",
-          albumMid: "album",
-        }),
-      ],
-    });
-    expect(request).toHaveBeenCalledWith(
-      "music.srfDissInfo.DissInfo",
-      "CgiGetDiss",
-      expect.objectContaining({
-        disstid: 0,
-        dirid: 201,
-        enc_host_uin: "encrypted-uin",
-        song_begin: 0,
-        song_num: 300,
-      }),
-      { auth: true },
-    );
-  });
-
-  it("调用方没传时使用会话里的加密 UIN", async () => {
+  it("列表里没有 dirid 201 时不拉歌曲", async () => {
+    uin.mockReturnValue("123456");
     cookies.mockReturnValue({ euin: "session-uin" });
-    request.mockResolvedValueOnce({ songlist: [] });
+    request.mockResolvedValueOnce({ v_playlist: [{ tid: 42, dirid: 301 }] });
+
+    await expect(likedSongs({})).resolves.toEqual({
+      code: 200,
+      songs: [],
+      total: 0,
+      hasMore: false,
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it("先从自建歌单取出 dirid 201 的数字 ID，再走歌单详情", async () => {
+    uin.mockReturnValue("123456");
+    cookies.mockReturnValue({ euin: "session-uin" });
+    request.mockResolvedValueOnce({
+      v_playlist: [{ tid: 88001, dirid: 201, dirName: "我喜欢" }],
+    });
+    detail.mockResolvedValueOnce({
+      code: 200,
+      total: 1,
+      songs: [{ id: "42", mid: "mid42", name: "晴天", duration: 269000 }],
+    });
+
+    await expect(likedSongs({})).resolves.toEqual(
+      expect.objectContaining({
+        code: 200,
+        songs: [expect.objectContaining({ id: "42", mid: "mid42" })],
+      }),
+    );
+    expect(detail).toHaveBeenCalledWith({ id: 88001 });
+  });
+
+  it("列表用 id 而不是 tid 时也能打开歌单", async () => {
+    uin.mockReturnValue("123456");
+    cookies.mockReturnValue({ euin: "session-uin" });
+    request.mockResolvedValueOnce({ v_playlist: [{ id: 77002, dirId: 201 }] });
+    detail.mockResolvedValueOnce({ code: 200, total: 0, songs: [] });
 
     await likedSongs({});
 
-    expect(request).toHaveBeenCalledWith(
-      "music.srfDissInfo.DissInfo",
-      "CgiGetDiss",
-      expect.objectContaining({ enc_host_uin: "session-uin", dirid: 201 }),
-      { auth: true },
-    );
+    expect(detail).toHaveBeenCalledWith({ id: 77002 });
   });
 
   it("没有加密 UIN 时不发请求", async () => {

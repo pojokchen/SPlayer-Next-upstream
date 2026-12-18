@@ -36,6 +36,7 @@ describe("QM 我喜欢页面数据", () => {
         duration: 269000,
       }),
     ]);
+    expect(liked).toHaveBeenCalledWith(expect.objectContaining({ timestamp: expect.any(Number) }));
   });
 
   it("未登录不返回空列表冒充成功", async () => {

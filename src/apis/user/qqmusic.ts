@@ -76,7 +76,7 @@ interface LikedSongsResponse {
  * @returns 歌曲列表；未登录返回 null，已登录但为空返回空数组
  */
 export const fetchQQMusicLikedSongs = async (): Promise<Track[] | null> => {
-  const body = await qqmusic.liked_songs<LikedSongsResponse>({});
+  const body = await qqmusic.liked_songs<LikedSongsResponse>({ timestamp: Date.now() });
   if (body.code === 301) return null;
   if (body.code !== 200) throw new Error(`QM 我喜欢请求失败: ${body.code}`);
   return qqSongsToTracks(body.songs);
