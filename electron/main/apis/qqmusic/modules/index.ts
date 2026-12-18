@@ -27,6 +27,9 @@ import fav_albums from "./fav_albums";
 import follow_singers from "./follow_singers";
 import daily_songs from "./daily_songs";
 import guess_like from "./guess_like";
+import home_playlists from "./home_playlists";
+import home_artists from "./home_artists";
+import home_albums from "./home_albums";
 
 export const modules: Record<string, QMModule> = {
   leaderboard,
@@ -53,4 +56,7 @@ export const modules: Record<string, QMModule> = {
   follow_singers,
   daily_songs,
   guess_like,
+  home_playlists,
+  home_artists,
+  home_albums,
 };

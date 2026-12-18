@@ -41,7 +41,6 @@ const {
   recommendPlaylists,
   recommendTitle,
   recommendSubtitle,
-  radarPlaylists,
   artists,
   newAlbums,
   load: loadDiscover,
@@ -62,17 +61,17 @@ const trackNo = (index: number): string => String(index + 1).padStart(2, "0");
 
 /** 打开歌单详情 */
 const openPlaylist = (item: CoverItem): void => {
-  navigateToPlaylist(item.id, { source: "netease", name: item.title });
+  navigateToPlaylist(item.id, { source: "qqmusic", name: item.title });
 };
 
 /** 打开歌手页 */
 const openArtist = (item: CoverItem): void => {
-  navigateToArtist(item.title, { source: "netease", artistId: item.id });
+  navigateToArtist(item.title, { source: "qqmusic", artistId: item.id });
 };
 
 /** 打开专辑页 */
 const openAlbum = (item: CoverItem): void => {
-  navigateToAlbum(item.title, { source: "netease", albumId: item.id });
+  navigateToAlbum(item.title, { source: "qqmusic", albumId: item.id });
 };
 </script>
 
@@ -236,14 +235,6 @@ const openAlbum = (item: CoverItem): void => {
           <p class="mt-0.5 text-xs text-on-surface-variant/50">{{ recommendSubtitle }}</p>
         </div>
         <CoverList :items="recommendPlaylists" :virtual="false" :gap="16" @click="openPlaylist" />
-      </section>
-      <!-- 雷达歌单 -->
-      <section v-if="radarPlaylists.length > 0" class="flex flex-col gap-3">
-        <div>
-          <h3 class="text-lg font-semibold text-on-surface">{{ t("home.radar.title") }}</h3>
-          <p class="mt-0.5 text-xs text-on-surface-variant/50">{{ t("home.radar.subtitle") }}</p>
-        </div>
-        <CoverList :items="radarPlaylists" :virtual="false" :gap="16" @click="openPlaylist" />
       </section>
       <!-- 歌手推荐 -->
       <section v-if="artists.length > 0" class="flex flex-col gap-3">
