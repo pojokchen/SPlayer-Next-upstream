@@ -1,4 +1,4 @@
-import { useUserStore } from "@/stores/user";
+import { fetchQQMusicLikedSongs } from "@/apis/user/qqmusic";
 import { useFmMode } from "@/composables/useFmMode";
 import { toast } from "@/composables/useToast";
 import * as player from "@/core/player";
@@ -12,12 +12,11 @@ import IconRadio from "~icons/lucide/radio";
 export const useQuickActions = () => {
   const { t } = useI18n();
   const router = useRouter();
-  const user = useUserStore();
   const { enterFmMode } = useFmMode();
 
-  /** 试试手气 */
+  /** 试试手气：本地库和 QM 我喜欢各算一侧，两边都空才提示 */
   const playLucky = useThrottleFn(async (): Promise<void> => {
-    const online = user.likedPlaylistTracks;
+    const online = (await fetchQQMusicLikedSongs()) ?? [];
     const countRes = await window.api.library.getTrackCount();
     const hasLocal = (countRes.success ? (countRes.data ?? 0) : 0) > 0;
     const hasOnline = online.length > 0;
