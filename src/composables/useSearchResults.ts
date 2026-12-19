@@ -1,8 +1,13 @@
 import type { Ref } from "vue";
 import { useDataStore } from "@/stores/data";
-import { getSearchSuggest, type SuggestData, type SuggestSimpleItem } from "@/apis/search/suggest";
-import { songsByIds as getNeteaseSongsByIds } from "@/apis/song/netease";
+import {
+  getQQMusicSearchSuggest,
+  type QQMusicSuggestData,
+  type QQMusicSuggestItem,
+} from "@/apis/search/qqmusicSuggest";
 import { navigateToAlbum, navigateToArtist, navigateToPlaylist } from "@/utils/navigate";
+import { songsByIds as getNeteaseSongsByIds } from "@/apis/song/netease";
+import { fetchQQMusicSong } from "@/apis/search/qqmusicSong";
 import type { LinkType } from "@/utils/link";
 import type { Track, TrackSource } from "@shared/types/player";
 import type { LibraryQuickSearchResult } from "@shared/types/library";
@@ -16,7 +21,7 @@ import IconLucideRepeat from "~icons/lucide/repeat";
 
 type SuggestKind = "song" | "artist" | "album" | "playlist";
 
-const EMPTY_SUGGEST: SuggestData = { songs: [], albums: [], artists: [], playlists: [] };
+const EMPTY_SUGGEST: QQMusicSuggestData = { songs: [], albums: [], artists: [], playlists: [] };
 const EMPTY_LOCAL: LibraryQuickSearchResult = { tracks: [], albums: [], artists: [] };
 /** 默认视图每组展示的曲目数 */
 const PLAYED_TRACK_LIMIT = 5;
@@ -33,14 +38,14 @@ export const useSearchResults = (keyword: Ref<string>, close: () => void) => {
   const { t } = useI18n();
   const data = useDataStore();
 
-  const suggest = shallowRef<SuggestData>(EMPTY_SUGGEST);
+  const suggest = shallowRef<QQMusicSuggestData>(EMPTY_SUGGEST);
   const localResult = shallowRef<LibraryQuickSearchResult>(EMPTY_LOCAL);
   const recentTracks = shallowRef<Track[]>([]);
   const repeatTracks = shallowRef<Track[]>([]);
 
   const loadSuggest = useDebounceFn(async (word: string) => {
     try {
-      suggest.value = await getSearchSuggest(word);
+      suggest.value = await getQQMusicSearchSuggest(word);
     } catch (err) {
       console.warn("[NavSearch] suggest failed:", err);
     }
@@ -115,7 +120,12 @@ export const useSearchResults = (keyword: Ref<string>, close: () => void) => {
     switch (kind) {
       case "song":
         try {
-          const [track] = await getNeteaseSongsByIds([Number(id)]);
+          const track =
+            source === "qqmusic"
+              ? await fetchQQMusicSong(id)
+              : source === "netease"
+                ? (await getNeteaseSongsByIds([id]))[0]
+                : undefined;
           if (track) await player.playNow(track);
         } catch (err) {
           console.warn("[NavSearch] play song failed:", err);
@@ -159,11 +169,14 @@ export const useSearchResults = (keyword: Ref<string>, close: () => void) => {
    * @param entry - 建议条目
    * @returns 结果项
    */
-  const toOnlineItem = (kind: SuggestKind, entry: SuggestSimpleItem): SearchCommandItem => ({
+  const toOnlineItem = (
+    kind: Exclude<SuggestKind, "song">,
+    entry: QQMusicSuggestItem,
+  ): SearchCommandItem => ({
     id: `${kind}-${entry.id}`,
     label: entry.name,
     subtitle: entry.subtitle,
-    action: pick(() => openResource(kind, String(entry.id), "netease", entry.name)),
+    action: pick(() => openResource(kind, entry.id, "qqmusic", entry.name)),
   });
 
   /** 搜索结果分组：同类下本地结果在前，在线建议在后 */
@@ -177,13 +190,7 @@ export const useSearchResults = (keyword: Ref<string>, close: () => void) => {
         label: t("search.tabs.songs"),
         items: [
           ...tracks.map((track) => toTrackItem(track, "local-song", true)),
-          ...online.songs.map((song) =>
-            toOnlineItem("song", {
-              id: song.id,
-              name: song.name,
-              subtitle: [song.artist, song.album].filter(Boolean).join(" · ") || undefined,
-            }),
-          ),
+          ...online.songs.map((song) => toTrackItem(song, "song", false)),
         ],
       },
       {
