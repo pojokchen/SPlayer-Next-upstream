@@ -67,10 +67,17 @@ const playlistWrite: QMModule = async (params) => {
 
   if (params.action === "add" || params.action === "remove") {
     const dirid = Number(params.dirid);
+    const tid = numericId(params.tid);
     const songIds = Array.isArray(params.songIds)
       ? params.songIds.map(numericId).filter((id): id is number => id !== null)
       : [];
-    if (!Number.isInteger(dirid) || dirid <= 0 || isSystemDir(dirid) || songIds.length === 0) {
+    if (
+      !Number.isInteger(dirid) ||
+      dirid <= 0 ||
+      isSystemDir(dirid) ||
+      tid === null ||
+      songIds.length === 0
+    ) {
       return { code: 400, count: 0 };
     }
     await qmSignedRequest(
@@ -78,8 +85,9 @@ const playlistWrite: QMModule = async (params) => {
       params.action === "add" ? "AddSonglist" : "DelSonglist",
       {
         dirId: dirid,
-        tid: 0,
-        v_songInfo: songIds.map((songId) => ({ songId, songType: 1 })),
+        tid,
+        bFmtUtf8: true,
+        v_songInfo: songIds.map((songId) => ({ songId, songType: 0 })),
       },
     );
     return { code: 200, count: songIds.length };

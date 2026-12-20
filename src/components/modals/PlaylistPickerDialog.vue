@@ -87,7 +87,7 @@ const handlePick = async (entry: PickerEntry): Promise<void> => {
       const songIds = props.tracks
         .map((track) => track.extId ?? (/^\d+$/.test(track.id) ? track.id : ""))
         .filter((id) => id);
-      count = await addQQMusicPlaylistSongs(entry.dirid ?? 0, songIds);
+      count = await addQQMusicPlaylistSongs(entry.dirid ?? 0, Number(entry.id) || 0, songIds);
     }
     if (count > 0) {
       toast.success(t("collection.tracksAdded", { count }));

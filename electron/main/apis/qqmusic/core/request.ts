@@ -70,6 +70,9 @@ const RETRY_BACKOFF = 300;
 /** ag-1 请求正文密钥，只用于写入类接口 */
 const AG1_REQUEST_KEY = Buffer.from("bd305f10d0ff74b6ef54dab835b5e1cf", "hex");
 
+/** ag-1 返回正文的循环异或密钥 */
+const AG1_RESPONSE_KEY = Buffer.from("7a3f8c1d5e9b2f0a6c4d7e8b1f3a5c9d0e2b6f4a81", "hex");
+
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 interface FcgResponse {
@@ -121,6 +124,22 @@ const encryptAg1 = (payload: string): Buffer => {
   const cipher = createCipheriv("aes-128-gcm", AG1_REQUEST_KEY, nonce);
   const encrypted = Buffer.concat([cipher.update(payload, "utf8"), cipher.final()]);
   return Buffer.concat([nonce, encrypted, cipher.getAuthTag()]);
+};
+
+/**
+ * 解开 ag-1 返回
+ * 正常返回是循环异或；明文 JSON 原样解析，交给调用方按业务码失败
+ * @param body - 响应字节
+ * @returns 解密后的 JSON
+ */
+const decryptAg1Response = (body: Buffer): FcgResponse => {
+  const text = body.toString("utf8").trimStart();
+  const plain = text.startsWith("{")
+    ? text
+    : Buffer.from(
+        body.map((byte, index) => byte ^ AG1_RESPONSE_KEY[index % AG1_RESPONSE_KEY.length]),
+      ).toString("utf8");
+  return JSON.parse(plain) as FcgResponse;
 };
 
 /** 发起一次 fcg POST */
@@ -300,31 +319,35 @@ export const qmSignedRequest = async <T = unknown>(
         : 2;
   const payload = JSON.stringify({
     comm: {
-      ...getCommonParams(),
+      ct: 19,
+      cv: 2191,
+      v: 2191,
+      tmeAppID: "qqmusic",
       ...(uin && uin !== "0" ? { uin, qq: uin } : {}),
       ...(musickey ? { authst: musickey, tmeLoginType: loginType } : {}),
     },
     request: { module, method, param },
   });
-  const url = new URL("musics.fcg", QM_API_URL);
+  const url = new URL("https://u6.y.qq.com/cgi-bin/musics.fcg");
   url.searchParams.set("_", String(Date.now()));
   url.searchParams.set("encoding", "ag-1");
   url.searchParams.set("sign", zzcSign(payload));
   const cookieStr = sessionToCookieHeader(cookies);
-  const body = encryptAg1(payload);
-  const bytes = new ArrayBuffer(body.byteLength);
-  new Uint8Array(bytes).set(body);
+  const body = encryptAg1(payload).toString("base64");
   const res = await fetch(url.toString(), {
     method: "POST",
     headers: {
-      ...QM_HEADERS,
-      "Content-Type": "application/octet-stream",
+      "Content-Type": "text/plain",
+      Referer: "https://y.qq.com/",
+      Origin: "https://y.qq.com",
+      "User-Agent":
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
       ...(cookieStr ? { Cookie: cookieStr } : { Cookie: "tmeLoginType=-1;" }),
     },
-    body: bytes,
+    body,
     signal: AbortSignal.timeout(8000),
   });
-  const data = (await res.json()) as FcgResponse;
+  const data = decryptAg1Response(Buffer.from(await res.arrayBuffer()));
   const outerCode = data.code ?? 0;
   const innerCode = data.request?.code ?? 0;
   if (outerCode !== 0 || innerCode !== 0) {

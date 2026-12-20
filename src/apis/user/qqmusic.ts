@@ -51,14 +51,21 @@ interface SongLikeResponse {
  * @param songId - 数字歌曲 ID
  * @param mid - 歌曲 MID，用于更新界面状态
  * @param like - 是否加入我喜欢
+ * @param tid - 我喜欢的数字歌单 ID
  * @returns 是否写入成功
  */
 export const writeQQMusicSongLike = async (
   songId: string,
   mid: string,
   like: boolean,
+  tid: number,
 ): Promise<boolean> => {
-  const body = await qqmusic.song_like<SongLikeResponse>({ songId, like, timestamp: Date.now() });
+  const body = await qqmusic.song_like<SongLikeResponse>({
+    songId,
+    like,
+    tid,
+    timestamp: Date.now(),
+  });
   if (body.code !== 200) return false;
   if (mid) fans.set(mid, body.liked === true);
   return true;
@@ -66,10 +73,19 @@ export const writeQQMusicSongLike = async (
 
 interface LikedSongsResponse {
   code?: number;
+  tid?: number;
   total?: number;
   hasMore?: boolean;
   songs?: QMSong[];
 }
+
+let likedTid = 0;
+
+/**
+ * 读取最近一次我喜欢返回的歌单 ID
+ * @returns 数字歌单 ID；还没读过时为 0
+ */
+export const readQQMusicLikedTid = (): number => likedTid;
 
 /**
  * 读取 QM 我喜欢
@@ -79,5 +95,6 @@ export const fetchQQMusicLikedSongs = async (): Promise<Track[] | null> => {
   const body = await qqmusic.liked_songs<LikedSongsResponse>({ timestamp: Date.now() });
   if (body.code === 301) return null;
   if (body.code !== 200) throw new Error(`QM 我喜欢请求失败: ${body.code}`);
+  likedTid = typeof body.tid === "number" && body.tid > 0 ? body.tid : 0;
   return qqSongsToTracks(body.songs);
 };

@@ -134,7 +134,11 @@ export const useMultiSelect = (items: Ref<Track[]>, options: MultiSelectOptions)
             .map((track) => track.extId ?? (/^\d+$/.test(track.id) ? track.id : ""))
             .filter((id) => id);
           if (songIds.length === 0) throw new Error(t("liked.toast.failed"));
-          await removeQQMusicPlaylistSongs(options.removableDirid.value, songIds);
+          await removeQQMusicPlaylistSongs(
+            options.removableDirid.value,
+            Number(options.collectionId.value) || 0,
+            songIds,
+          );
         } else if (options.source.value === "netease") {
           await userStore.removeTracksFromPlaylist(options.collectionId.value, ids);
         }

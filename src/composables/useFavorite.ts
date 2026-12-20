@@ -5,7 +5,7 @@ import { useSettingsStore } from "@/stores/settings";
 import { toast } from "@/composables/useToast";
 import i18n from "@/i18n";
 import { useStreamingStore } from "@/stores/streaming";
-import { readQQMusicSongFan, writeQQMusicSongLike } from "@/apis/user/qqmusic";
+import { readQQMusicLikedTid, readQQMusicSongFan, writeQQMusicSongLike } from "@/apis/user/qqmusic";
 
 /**
  * 记一次收藏变更
@@ -121,9 +121,14 @@ export const useFavorite = () => {
         toast.warning(t("liked.toast.unsupported"));
         return;
       }
+      const tid = readQQMusicLikedTid();
+      if (!tid) {
+        toast.warning(t("liked.toast.failed"));
+        return;
+      }
       const wasLiked = readQQMusicSongFan(track.id) === true;
       try {
-        const ok = await writeQQMusicSongLike(songId, track.id, !wasLiked);
+        const ok = await writeQQMusicSongLike(songId, track.id, !wasLiked, tid);
         if (!ok) {
           toast.error(t("liked.toast.failed"));
           return;

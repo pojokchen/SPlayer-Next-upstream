@@ -60,6 +60,7 @@ const likedSongs: QMModule = async () => {
   const songs = detail.songs ?? [];
   return {
     code: 200,
+    tid: disstid,
     total: detail.total ?? songs.length,
     hasMore: false,
     songs,

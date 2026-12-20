@@ -72,17 +72,20 @@ export const writeQQMusicFavPlaylist = async (id: string, fav: boolean): Promise
  * 向 QM 自建歌单加入或移出歌曲
  * @param action - add 加入，remove 移出
  * @param dirid - 目录 ID
+ * @param tid - 数字歌单 ID
  * @param songIds - 数字歌曲 ID
  * @returns 实际提交的歌曲数
  */
 const writeQQMusicPlaylistSongs = async (
   action: "add" | "remove",
   dirid: number,
+  tid: number,
   songIds: string[],
 ): Promise<number> => {
   const body = await qqmusic.playlist_write<{ code?: number; count?: number }>({
     action,
     dirid,
+    tid,
     songIds,
     timestamp: Date.now(),
   });
@@ -97,20 +100,28 @@ const writeQQMusicPlaylistSongs = async (
 /**
  * 向 QM 自建歌单加入歌曲
  * @param dirid - 目录 ID
+ * @param tid - 数字歌单 ID
  * @param songIds - 数字歌曲 ID
  * @returns 实际提交的歌曲数
  */
-export const addQQMusicPlaylistSongs = (dirid: number, songIds: string[]): Promise<number> =>
-  writeQQMusicPlaylistSongs("add", dirid, songIds);
+export const addQQMusicPlaylistSongs = (
+  dirid: number,
+  tid: number,
+  songIds: string[],
+): Promise<number> => writeQQMusicPlaylistSongs("add", dirid, tid, songIds);
 
 /**
  * 从 QM 自建歌单移出歌曲
  * @param dirid - 目录 ID
+ * @param tid - 数字歌单 ID
  * @param songIds - 数字歌曲 ID
  * @returns 实际提交的歌曲数
  */
-export const removeQQMusicPlaylistSongs = (dirid: number, songIds: string[]): Promise<number> =>
-  writeQQMusicPlaylistSongs("remove", dirid, songIds);
+export const removeQQMusicPlaylistSongs = (
+  dirid: number,
+  tid: number,
+  songIds: string[],
+): Promise<number> => writeQQMusicPlaylistSongs("remove", dirid, tid, songIds);
 
 /**
  * 删除 QM 自建歌单

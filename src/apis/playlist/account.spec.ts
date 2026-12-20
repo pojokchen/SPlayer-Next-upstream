@@ -43,9 +43,9 @@ describe("QM 账号歌单", () => {
   it("移出歌曲走删除动作", async () => {
     write.mockResolvedValue({ code: 200, count: 1 });
     const { removeQQMusicPlaylistSongs } = await import("./account");
-    await expect(removeQQMusicPlaylistSongs(301, ["42"])).resolves.toBe(1);
+    await expect(removeQQMusicPlaylistSongs(301, 42, ["42"])).resolves.toBe(1);
     expect(write).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "remove", dirid: 301, songIds: ["42"] }),
+      expect.objectContaining({ action: "remove", dirid: 301, tid: 42, songIds: ["42"] }),
     );
   });
 

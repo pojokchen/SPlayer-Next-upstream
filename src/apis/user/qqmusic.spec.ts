@@ -53,8 +53,10 @@ describe("QM 我喜欢页面数据", () => {
 
   it("写入成功后更新已查询的红心状态", async () => {
     like.mockResolvedValue({ code: 200, liked: true });
-    await expect(writeQQMusicSongLike("42", "mid42", true)).resolves.toBe(true);
-    expect(like).toHaveBeenCalledWith(expect.objectContaining({ songId: "42", like: true }));
+    await expect(writeQQMusicSongLike("42", "mid42", true, 88)).resolves.toBe(true);
+    expect(like).toHaveBeenCalledWith(
+      expect.objectContaining({ songId: "42", like: true, tid: 88 }),
+    );
     expect(readQQMusicSongFan("mid42")).toBe(true);
   });
 
@@ -62,7 +64,7 @@ describe("QM 我喜欢页面数据", () => {
     fav.mockResolvedValue({ code: 200, fans: { mid7: false } });
     await ensureQQMusicSongFans(["mid7"]);
     like.mockResolvedValue({ code: 400, liked: false });
-    await expect(writeQQMusicSongLike("7", "mid7", true)).resolves.toBe(false);
+    await expect(writeQQMusicSongLike("7", "mid7", true, 88)).resolves.toBe(false);
     expect(readQQMusicSongFan("mid7")).toBe(false);
   });
 });

@@ -25,7 +25,8 @@ const numericSongId = (value: unknown): number | null => {
  */
 const songLike: QMModule = async (params) => {
   const songId = numericSongId(params.songId);
-  if (songId === null) return { code: 400, liked: false };
+  const tid = numericSongId(params.tid);
+  if (songId === null || tid === null) return { code: 400, liked: false };
 
   const like = params.like !== false;
   await qmSignedRequest(
@@ -33,7 +34,9 @@ const songLike: QMModule = async (params) => {
     like ? "AddSonglist" : "DelSonglist",
     {
       dirId: 201,
-      v_songInfo: [{ songId, songType: 1 }],
+      tid,
+      bFmtUtf8: true,
+      v_songInfo: [{ songId, songType: 0 }],
     },
   );
   return { code: 200, liked: like };
