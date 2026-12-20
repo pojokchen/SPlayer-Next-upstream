@@ -191,6 +191,9 @@ const config: Configuration = {
   },
   pacman: {
     artifactName: "${name}-${version}-${arch}.${ext}",
+    // 包名避开 AUR 的 splayer-next，paru 不会再把它升回上游
+    packageName: "splayer-next-qqmusic",
+    fpm: ["--conflicts", "splayer-next", "--replaces", "splayer-next"],
     depends: [
       "gtk3",
       "libnotify",
